@@ -144,6 +144,19 @@ def stats() -> dict:
             "last_import": state.get("last_import"), "bytes": size_of([MEDIA])}
 
 
+def progress() -> dict:
+    """How far the library has got. The website asks every few seconds while posts are being added."""
+    con = connect()
+    try:
+        row = con.execute("""SELECT count(*) AS found, count(CASE WHEN status='fetched' THEN 1 END) AS downloaded,
+            count(extracted_at) AS ready, count(tagged_at) AS tagged FROM reels WHERE status NOT IN ('dead', 'gave_up')""").fetchone()
+        skipped = con.execute("SELECT count(*) FROM reels WHERE status IN ('dead', 'gave_up')").fetchone()[0]
+    finally:
+        con.close()
+    return {**dict(row), "skipped": skipped, "running": system.updating(DATA), "daily": manage.daily_time(),
+            "last_check": load_state().get("last_run")}
+
+
 def setup() -> dict:
     return {"source": config.source(),
             "models": {"speech": process.WHISPER_MODEL, "meaning": process.EMBED_MODEL.split("/")[-1], "tags": ai.NAME},
@@ -202,6 +215,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json([h["shortcode"] for h in hits])
             elif url.path == "/api/stats":
                 self._json(stats())
+            elif url.path == "/api/progress":
+                self._json(progress())
             elif url.path == "/api/config":
                 self._json(setup())
             elif url.path == "/api/size":

@@ -166,7 +166,7 @@ Wait for the models from step 4. Then run `uv run savedddd doctor`. Everything u
 ## 10. Start it and connect their AI
 
 1. Run `uv run savedddd schedule`. It looks for new posts every day at 12:00. Do not ask about the time: they are told how to change it at the end.
-2. Check that http://127.0.0.1:8420 opens. On Windows it can take a minute. It is empty until the first posts arrive.
+2. Check that http://127.0.0.1:8420 opens. On Windows it can take a minute. Until the first post is ready, it says what it is waiting for.
 3. Add the library to the AI tool they use, as an MCP server at `http://127.0.0.1:8420/mcp/full`. For Claude Code and the Claude desktop app, `uv run savedddd connect` does it. For any other, do it the way that tool does.
 
 They will see it in a new session of a command line tool, or after fully quitting a desktop app and opening it again: Cmd+Q on a Mac, or Quit from its icon near the clock on Windows. If you are running inside that app, leave the restart until the very end.

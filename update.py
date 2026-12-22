@@ -162,7 +162,7 @@ def restore_library(folder: Path) -> None:
 def claim() -> sqlite3.Connection:
     """Keep the daily update out. It uses the same lock."""
     DATA.mkdir(parents=True, exist_ok=True)
-    lock = sqlite3.connect(DATA / "update.lock", timeout=0, isolation_level=None)
+    lock = sqlite3.connect(DATA / "update.lock", timeout=1, isolation_level=None)
     try:
         lock.execute("BEGIN EXCLUSIVE")
     except sqlite3.OperationalError:

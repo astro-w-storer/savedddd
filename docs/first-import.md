@@ -20,7 +20,7 @@ Keep the computer on. It is safe to stop with Ctrl+C: run the same command to ca
 - **Time:** under 3 minutes a post on a quad-core computer from 2017, so about a day for 500 posts.
 - **Disk:** about 10 MB a post.
 - **AI use:** about 750 tokens a post. Speech, on-screen text and search run on your computer for free. [See the numbers](dependencies.md).
-- **On the website:** posts appear as they finish. Summaries and tags start after the first 50, then come in batches of 40.
+- **On the website:** it shows how many posts are downloaded and processed, and updates by itself. Posts appear as they finish. Summaries and tags start after the first 50, then come in batches of 40.
 
 ## How your topics are made
 

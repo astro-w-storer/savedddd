@@ -61,6 +61,23 @@ a.chip:hover{background:var(--btn2)}
 #topics[hidden],#active:empty,#status:empty,#notice:empty{display:none}
 #active{justify-content:center}
 #status{color:var(--mute);font-size:15px;text-align:center}
+#adding{width:min(420px,100%);color:var(--mute);font-size:15px;text-align:center}
+#adding[hidden],#splash[hidden]{display:none}
+.empty>.search,.empty>.browse>:not(#notice){display:none}
+.empty>.browse{padding:0 24px 72px}
+#splash{box-sizing:border-box;width:min(560px,calc(100% - 32px));margin:clamp(96px,20vh,220px) auto 28px;padding:36px;background:var(--card);border-radius:28px}
+#splash h1{margin:0 0 12px;font-size:28px;line-height:1.2}
+#splash p{margin:0 0 16px;color:var(--mute)}
+#splash p:last-child{margin-bottom:0}
+#splash a:not(.pill){color:var(--acctext)}
+#splash .cmd{margin:0 0 16px}
+.meter{margin:0 0 20px}
+.meter div{display:flex;justify-content:space-between;gap:16px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.meter progress,#adding progress{display:block;appearance:none;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:var(--btn)}
+#adding progress{height:4px;margin-top:10px}
+progress::-webkit-progress-bar{background:var(--btn)}
+progress::-webkit-progress-value{background:var(--acc);border-radius:99px;transition:width .4s}
+progress::-moz-progress-bar{background:var(--acc);border-radius:99px}
 #notice{color:var(--acctext);font-size:15px;text-align:center}
 
 main{max-width:1840px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 120px}
@@ -263,7 +280,9 @@ dialog.closing{scale:.98}
   <div id="active" class="row"></div>
   <div id="status" role="status">Loading</div>
   <div id="notice" role="status"></div>
+  <div id="adding" hidden></div>
 </section>
+<section id="splash" aria-live="polite" hidden></section>
 <main><div id="grid"></div><div id="more"></div></main>
 <dialog id="dlg" aria-label="Post"><div id="detail"></div></dialog>
 <script>
@@ -789,6 +808,73 @@ function query() {
   }, 250);
 }
 
+// ---------- an empty library, and posts on their way in ----------
+
+const EXPORT_GUIDE = 'https://github.com/astro-w-storer/savedddd/blob/main/docs/instagram-export.md';
+let progress = null, loaded = false;
+const count = n => n.toLocaleString();
+
+// "at 12:00 today" or "at 12:00 tomorrow"
+function nextSync(time) {
+  const [h, m] = time.split(':').map(Number), now = new Date();
+  return `at ${time} ${h * 60 + m > now.getHours() * 60 + now.getMinutes() ? 'today' : 'tomorrow'}`;
+}
+
+function meter(name, n, of) {
+  const box = el('div', 'meter'), line = el('div'), bar = el('progress');
+  line.append(el('span', '', name), el('span', '', `${count(n)} of ${count(of)}`));
+  bar.max = of; bar.value = n; bar.setAttribute('aria-label', name);
+  box.append(line, bar);
+  return box;
+}
+
+function splashParts(p) {
+  const text = (...parts) => { const e = el('p'); e.append(...parts); return e; };
+  const skipped = p.skipped ? [text(`${count(p.skipped)} skipped, because only public posts that are still on Instagram can be saved.`)] : [];
+  if (p.found && p.running) return [el('h1', '', 'Building your library'),
+    meter('Downloaded', p.downloaded, p.found), meter('Processed', p.ready, p.found),
+    text('Your first post appears here when it is ready. Each one takes a few minutes. You can close this page, but keep the computer on.'), ...skipped];
+  if (p.found) return [el('h1', '', p.found === 1 ? '1 post is waiting' : `${count(p.found)} posts are waiting`),
+    meter('Downloaded', p.downloaded, p.found), meter('Processed', p.ready, p.found),
+    text(p.daily ? `They carry on ${nextSync(p.daily)}. To start now, run this in the savedddd folder:` : 'To start, run this in the savedddd folder:'),
+    el('code', 'cmd', 'uv run savedddd run'), ...skipped];
+  if (p.running) return [el('h1', '', 'Looking for your posts'), text('Checking Google Drive for an export from Instagram. This can take a few minutes.'), ...skipped];
+  const guide = el('a', '', 'Export your data from Instagram');
+  guide.href = EXPORT_GUIDE; guide.target = '_blank'; guide.rel = 'noopener';
+  const wait = p.daily ? `, or wait for your ${p.last_check ? 'next' : 'first'} sync ${nextSync(p.daily)}.` : '.';
+  return [el('h1', '', 'Your library is empty'), text(guide, wait),
+    text('Instagram can take from minutes to weeks to prepare an export. When it emails you the file, tell your AI tool: \u201cMy Instagram export has arrived.\u201d'), ...skipped];
+}
+
+function drawProgress() {
+  if (!progress || !loaded || collectionId) return;
+  const empty = !reels.length, p = progress, left = p.found - p.ready;
+  document.body.classList.toggle('empty', empty);
+  $('splash').hidden = !empty;
+  if (empty) $('splash').replaceChildren(...splashParts(p));
+  $('adding').hidden = empty || !p.running || left < 1;
+  if (!$('adding').hidden) {
+    const bar = el('progress');
+    bar.max = p.found; bar.value = p.ready; bar.setAttribute('aria-label', 'Posts processed');
+    $('adding').replaceChildren(`Adding posts: ${count(p.downloaded)} of ${count(p.found)} downloaded, ${count(p.ready)} processed`, bar);
+  }
+}
+
+// Asks often while something is happening, and seldom when nothing is.
+async function watch() {
+  try {
+    if (!document.hidden || !progress) {
+      const res = await fetch('/api/progress');
+      if (!res.ok) throw new Error();
+      const was = progress;
+      progress = await res.json();
+      if (was && (was.ready !== progress.ready || was.tagged !== progress.tagged)) await load();
+      drawProgress();
+    }
+  } catch { /* load() says when the server is not running */ }
+  setTimeout(watch, progress && (progress.running || !reels.length) ? 4000 : 30000);
+}
+
 async function load() {
   try {
     const res = await fetch('/api/reels');
@@ -798,10 +884,11 @@ async function load() {
     const key = l => l.map(r => r.shortcode + r.tagged_at + r.topics + r.keywords + (r.flag ? r.flag.note : '')).join();
     const list = d.collections || [];
     if (reels.length && key(d.reels) === key(reels) && JSON.stringify(list) === JSON.stringify(collections)) return;
-    reels = d.reels; collections = list;
+    reels = d.reels; collections = list; loaded = true;
     collection = collections.find(c => c.key === collectionId) || null;
     topics();
     if ($('dlg').open) stale = true; else render();
+    drawProgress();
   } catch { if (!reels.length) $('status').textContent = 'Could not load the library. Is the server running?'; }
 }
 
@@ -1274,6 +1361,7 @@ async function start() {
   if (collectionId) document.body.classList.add('collection');
   load();
   setInterval(load, 60000);
+  watch();
 }
 start();
 </script>

@@ -1,6 +1,6 @@
 [project]
 name = "savedddd"
-version = "1.1.2"
+version = "1.1.3"
 description = "A private, searchable library of the Instagram posts you save"
 readme = "README.md"
 license = "LicenseRef-savedddd"

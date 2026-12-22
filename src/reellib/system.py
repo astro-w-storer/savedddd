@@ -45,7 +45,8 @@ def only_update(folder: Path) -> bool:
     """Claim the right to update the library until this program ends. False if another update is running."""
     global _lock
     folder.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(folder / "update.lock", timeout=0, isolation_level=None, check_same_thread=False)
+    # The website looks at this lock for an instant, now and then, so wait a moment before giving up.
+    con = sqlite3.connect(folder / "update.lock", timeout=1, isolation_level=None, check_same_thread=False)
     try:
         con.execute("BEGIN EXCLUSIVE")
     except sqlite3.OperationalError:
@@ -59,7 +60,7 @@ def updating(folder: Path) -> bool:
     """Is an update running, in this program or another?"""
     if not (folder / "update.lock").exists():
         return False
-    con = sqlite3.connect(folder / "update.lock", timeout=0, isolation_level=None)
+    con = sqlite3.connect(folder / "update.lock", timeout=0.2, isolation_level=None)
     try:
         con.execute("BEGIN EXCLUSIVE")
         return False
