@@ -22,9 +22,3 @@ def required_source() -> dict:
     if found["type"] == "messages" and not found["name"]:
         raise RuntimeError("Choose where posts come from. Run: uv run savedddd setup")
     return found
-
-
-def browser() -> tuple[str, str | None]:
-    """Browser logged in to Instagram, and its profile if one is set ("firefox" or "firefox:/path")."""
-    name, _, profile = _get("browser", "firefox").partition(":")
-    return name, profile or None

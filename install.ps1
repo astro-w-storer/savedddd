@@ -30,7 +30,7 @@ if (-not (Test-Command uv)) {
 
 Write-Host '2. Claude Code'
 if (-not (Test-Command claude)) {
-  Confirm-Install 'Install Claude Code from claude.ai? The daily update needs it, even if you use Claude Desktop.'
+  Confirm-Install 'Install Claude Code from claude.ai? It writes the tags and reads Google Drive, whichever AI tool you use.'
   Invoke-Installer 'https://claude.ai/install.ps1'
 }
 
@@ -53,8 +53,5 @@ if (-not $NoModels) {
   if ($LASTEXITCODE) { Stop-Setup 'The models did not download. Run this again.' }
 }
 
-if (-not (Test-Path (Join-Path $env:ProgramFiles 'Mozilla Firefox\firefox.exe'))) {
-  Write-Host 'Firefox was not found. Get it from https://www.mozilla.org/firefox, not the Microsoft Store.'
-}
 Write-Host ''
 Write-Host 'Installed. Next: follow SETUP.md from step 5, or ask your AI tool to.'

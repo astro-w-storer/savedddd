@@ -61,7 +61,7 @@ fi
 
 echo "2. Claude Code"
 if ! have claude; then
-  agree "Install Claude Code from claude.ai? The daily update needs it, even if you use Claude Desktop." || stop "Stopped. Claude Code is needed."
+  agree "Install Claude Code from claude.ai? It writes the tags and reads Google Drive, whichever AI tool you use." || stop "Stopped. Claude Code is needed."
   download https://claude.ai/install.sh | bash
 fi
 
@@ -80,6 +80,5 @@ if [ "$(uname -s)" = Linux ] && ! have bwrap; then
   fi
 fi
 
-[ -d /Applications/Firefox.app ] || have firefox || echo "Firefox was not found. Get it from https://www.mozilla.org/firefox"
 echo
 echo "Installed. Next: follow SETUP.md from step 5, or ask your AI tool to."

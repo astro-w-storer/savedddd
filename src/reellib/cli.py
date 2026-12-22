@@ -30,20 +30,19 @@ def main():
     p = sub.add_parser("setup", help="Choose where saved posts come from")
     p.add_argument("--dms", metavar="ACCOUNT", help="Import posts sent by DM from the account with this profile name")
     p.add_argument("--saved", metavar="NAME", help="Import your Saved list: all, or one collection's name")
-    p.add_argument("--browser", help="Browser logged in to Instagram: firefox, or firefox:/path/to/profile")
     sub.add_parser("models", help="Download the speech, text and search models")
     sub.add_parser("upgrade", help="Bring the library up to date. update.py runs this for you")
     sub.add_parser("doctor", help="Check everything is set up, and how to fix what is not")
     p = sub.add_parser("schedule", help="Run the daily update and the website in the background")
     p.add_argument("--time", default="12:00", help="When to update each day (default 12:00)")
-    p.add_argument("--lan", action="store_true", help="Let other devices on your network open the website")
+    p.add_argument("--lan", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--remove", action="store_true", help="Stop and remove both")
-    p = sub.add_parser("connect", help="Add the library to Claude Code and Claude Desktop")
+    p = sub.add_parser("connect", help="Add the library to the AI apps it can set up itself")
     p.add_argument("--remove", action="store_true", help="Take it out again")
     sub.add_parser("mcp", help="MCP server for apps that start one as a program; needs the website running")
     p = sub.add_parser("web", help="Serve the search and filter page on this machine")
     p.add_argument("--port", type=int, default=8420)
-    p.add_argument("--host", default="127.0.0.1", help="0.0.0.0 opens it to the local network")
+    p.add_argument("--host", default="127.0.0.1", help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.home:
         os.environ["REELLIB_HOME"] = str(a.home)
@@ -108,7 +107,7 @@ def main():
     elif a.cmd in ("setup", "models", "upgrade", "doctor", "schedule", "connect"):
         from . import manage
         if a.cmd == "setup":
-            manage.setup(a.dms, a.saved, a.browser)
+            manage.setup(a.dms, a.saved)
         elif a.cmd == "schedule":
             manage.unschedule() if a.remove else manage.schedule(a.time, a.lan)
         elif a.cmd == "connect":

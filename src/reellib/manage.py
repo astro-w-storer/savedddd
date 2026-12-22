@@ -17,7 +17,7 @@ SCHEDULE = DATA / "schedule.json"  # update.py reads this to set the jobs up aga
 
 # ---------- settings ----------
 
-def setup(dms: str | None, saved: str | None, browser: str | None) -> None:
+def setup(dms: str | None, saved: str | None) -> None:
     if dms and saved:
         raise SystemExit("Choose --dms or --saved, not both.")
     if not dms and not saved:
@@ -28,9 +28,7 @@ def setup(dms: str | None, saved: str | None, browser: str | None) -> None:
         else:
             saved = input("Collection name, or Enter for everything: ").strip() or "all"
     key, value = ("instagram_sender", dms.strip().lstrip("@")) if dms else ("instagram_saved", saved.strip())
-    name, profile = config.browser()
-    browser = browser or ":".join(filter(None, (name, profile)))
-    config.PATH.write_text("".join(f"{k} = {json.dumps(v, ensure_ascii=False)}\n" for k, v in ((key, value), ("browser", browser))), encoding="utf-8")
+    config.PATH.write_text(f"{key} = {json.dumps(value, ensure_ascii=False)}\n", encoding="utf-8")
     print(f"Saved {config.PATH}")
 
 
@@ -65,17 +63,6 @@ def _has_models() -> bool:
         return False
 
 
-def _instagram_login() -> bool:
-    from yt_dlp.cookies import extract_cookies_from_browser
-
-    from .fetch import _Quiet
-    try:
-        return any(c.name == "sessionid" and "instagram" in c.domain
-                   for c in extract_cookies_from_browser(*config.browser(), _Quiet()))
-    except Exception:
-        return False
-
-
 def _source() -> str:
     source = config.source()
     if source["type"] == "saved":
@@ -103,16 +90,15 @@ def doctor() -> None:
     needed = [
         ("Claude Code", bool(claude), "Run the install script"),
         ("Claude sign-in", bool(claude) and system.call(claude, "auth", "status").returncode == 0, "Run: claude auth login"),
-        ("Google Drive connector", up(ai.SERVER), "Connect Google Drive at claude.ai/settings/connectors, with the account claude uses"),
+        ("Google Drive connector", up(ai.SERVER), "Connect Google Drive at claude.ai/settings/connectors, with the account from Claude sign-in"),
         ("Models", _has_models(), "Run: uv run savedddd models"),
         (f"Source: {source}" if source else "Source", bool(source), "Run: uv run savedddd setup"),
-        ("Instagram login", _instagram_login(), f"Log in to instagram.com in {config.browser()[0]}"),
     ]
     later = [
         (f"Posts imported: {posts}", posts > 0, "Run: uv run savedddd daily. For older posts see docs/first-import.md"),
         ("Daily update", service.daily_is_on(), "Run: uv run savedddd schedule"),
         ("Website", _website(), "Run: uv run savedddd schedule, or uv run savedddd web"),
-        ("Library in Claude", up(MCP_NAME), "Run: uv run savedddd connect"),
+        ("Library in Claude", up(MCP_NAME), "Run: uv run savedddd connect. Not needed if you use another AI tool"),
     ]
     for title, rows in (("Needed", needed), ("Next steps", later)):
         print(title)
@@ -124,13 +110,40 @@ def doctor() -> None:
 
 # ---------- daily job and website ----------
 
+def _is_time(value: str) -> bool:
+    return bool(re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", value))
+
+
+def _save_schedule(time: str, lan: bool) -> None:
+    SCHEDULE.parent.mkdir(parents=True, exist_ok=True)
+    SCHEDULE.write_text(json.dumps({"time": time, "lan": lan}), encoding="utf-8")
+
+
+def daily_time() -> str | None:
+    """When the daily update runs, or None if it is not set up."""
+    return json.loads(SCHEDULE.read_text("utf-8"))["time"] if SCHEDULE.exists() else None
+
+
+def move_daily(time: str) -> str | None:
+    """Change when the daily update runs. Returns what is in the way, if anything."""
+    if not _is_time(time):
+        raise ValueError("time must look like 12:00")
+    if not SCHEDULE.exists():
+        return "The daily update is not set up yet. In the savedddd folder, run: uv run savedddd schedule"
+    if system.updating(DATA):
+        return "Posts are being added right now. Try again when that has finished."
+    lan = json.loads(SCHEDULE.read_text("utf-8"))["lan"]
+    service.set_time(time, lan)
+    _save_schedule(time, lan)
+    return None
+
+
 def schedule(time: str = "12:00", lan: bool = False) -> None:
-    if not re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", time):
+    if not _is_time(time):
         raise SystemExit("--time must look like 12:00")
     config.required_source()
     service.start(time, lan)
-    SCHEDULE.parent.mkdir(parents=True, exist_ok=True)
-    SCHEDULE.write_text(json.dumps({"time": time, "lan": lan}), encoding="utf-8")
+    _save_schedule(time, lan)
     print(f"Updates run daily at {time}, or when this computer is next on.\nWebsite: http://127.0.0.1:{PORT}")
 
 

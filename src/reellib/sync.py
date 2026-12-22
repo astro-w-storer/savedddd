@@ -82,9 +82,9 @@ def daily(delay: float) -> dict:
     if state.get("last_import"):
         state["last_import"]["tokens"] += stats.get("tokens", 0)
     if (stats.get("fetch") or {}).get("blocked"):
-        problems.append("Some posts could not be downloaded. Check you are logged in to Instagram in your browser.")
+        problems.append("Instagram paused downloads. The rest will be tried at the next update.")
     if stats.get("failed"):
-        problems.append("Some posts could not be tagged. Check the Claude login.")
+        problems.append("Some posts could not be tagged. Check the AI sign-in with: uv run savedddd doctor")
     state["last_run"] = int(time.time())
     state["problems"] = problems
     save_state(state)

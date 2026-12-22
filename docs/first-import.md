@@ -54,5 +54,6 @@ Your rules are stored in your library, on your computer. You can also edit one p
 |---|---|
 | Nothing to import | The message says what it found. It lists the names or collections you can choose from |
 | Another update is running | Wait for it to finish. Only one can run at a time |
-| Stopping: 3 consecutive errors | Instagram is limiting you, or you are logged out. Check Firefox, wait a few hours, run it again |
+| Stopping: 3 consecutive errors | Instagram is asking for a break, or the network is down. Wait a few hours, run it again |
+| Posts are private or no longer on Instagram | Nothing. savedddd can only save posts that anyone can see without logging in |
 | Batch failed | The AI tool hit its limit or is signed out. Run it again later |

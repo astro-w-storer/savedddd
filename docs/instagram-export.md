@@ -34,6 +34,6 @@ Instagram emails you when it is ready, which can take from minutes to weeks. Dow
 1. Choose **Create export** again, then **Export to external service**, then **Google Drive**.
 2. Set it to run **Daily**, for as long as it offers.
 3. Choose the same information as before, and **JSON**.
-4. Connect the Google account you connected to Claude, then start the export.
+4. Connect the same Google account that savedddd reads, then start the export.
 
 Old exports stay in Google Drive. Delete them whenever you like.

@@ -11,7 +11,7 @@ Turns the Instagram posts someone saves into a private, searchable library on th
 | Fix something | Run `uv run savedddd doctor` |
 | Use an AI other than Claude | Read the next section |
 
-Never open browser cookies or message files yourself. The commands read what they need.
+Never open Instagram message files yourself. The commands read what they need.
 
 ## Using another AI provider
 

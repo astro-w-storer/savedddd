@@ -263,7 +263,7 @@ def update(replace: bool = False) -> None:
                 install_packages()
             lock.close()
             start_jobs(jobs)
-            hint = " If Claude Desktop is open, quit it fully and try again from PowerShell." if WINDOWS and changed else ""
+            hint = " If an AI app is using the library, quit it fully and try again from PowerShell." if WINDOWS and changed else ""
             raise Problem(f"Nothing was lost. You still have version {old}.{hint}") from e
         lock.close()
         start_jobs(jobs)

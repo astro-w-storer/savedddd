@@ -55,6 +55,20 @@ def only_update(folder: Path) -> bool:
     return True
 
 
+def updating(folder: Path) -> bool:
+    """Is an update running, in this program or another?"""
+    if not (folder / "update.lock").exists():
+        return False
+    con = sqlite3.connect(folder / "update.lock", timeout=0, isolation_level=None)
+    try:
+        con.execute("BEGIN EXCLUSIVE")
+        return False
+    except sqlite3.OperationalError:
+        return True
+    finally:
+        con.close()
+
+
 def use_utf8(log: Path) -> None:
     """Windows would otherwise use its own encoding. A background job there has no output at all, so it gets a log file."""
     if sys.stdout is None:

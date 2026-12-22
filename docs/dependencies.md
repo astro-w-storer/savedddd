@@ -43,7 +43,7 @@ Claude reads text and pictures, not video or sound. Each reel first has to becom
 
 | Job | Done by | Claude tokens |
 |---|---|---|
-| Download the posts | yt-dlp, gallery-dl | 0 |
+| Download the posts | yt-dlp | 0 |
 | Turn speech into text | Whisper large-v3 | 0 |
 | Pick frames where the picture changes | ffmpeg | 0 |
 | Read on-screen text | PP-OCRv6 | 0 |
@@ -78,7 +78,6 @@ Claude's share stays small because:
 | [uv](https://docs.astral.sh/uv/) | Installs Python and the packages | Installer | MIT or Apache 2.0 |
 | [Python](https://www.python.org) 3.12 to 3.14 | Runs savedddd | Installer | PSF |
 | [Claude Code](https://code.claude.com) | Writes summaries and tags, and reads Google Drive | Installer | Anthropic's terms |
-| [Firefox](https://www.mozilla.org/firefox) | Holds the Instagram login used for downloads | You | MPL 2.0 |
 | Visual C++ Runtime | Runs the models. Windows only, and most computers have it | Installer | Microsoft's terms |
 | [bubblewrap](https://github.com/containers/bubblewrap) | Sandbox for the `run` tool. Linux only, optional | Installer | LGPL 2.1 or later |
 
@@ -88,10 +87,9 @@ About 2 GB. These are the ones savedddd uses directly. They bring in about 60 mo
 
 | Package | Does | Licence |
 |---|---|---|
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Downloads reels | Unlicense |
-| [gallery-dl](https://github.com/mikf/gallery-dl) | Downloads picture posts. Runs as a separate program | GPL 2.0 |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Downloads reels and picture posts | Unlicense |
 | [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) | Brings its own ffmpeg, which gets sound and frames. Runs as a separate program | BSD 2-Clause, ffmpeg itself is GPL |
-| [av](https://github.com/PyAV-Org/PyAV) | Reads how long a video is | BSD 3-Clause |
+| [av](https://github.com/PyAV-Org/PyAV) | Reads how long a video is | BSD 3-Clause. Its download includes GPL parts, x264 and x265 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Runs Whisper | MIT |
 | [rapidocr](https://github.com/RapidAI/RapidOCR) | Runs PP-OCRv6 | Apache 2.0 |
 | [sentence-transformers](https://github.com/UKPLab/sentence-transformers) | Runs bge-m3 | Apache 2.0 |
@@ -117,6 +115,12 @@ About 7 GB, downloaded once.
 | Google | Instagram sends its exports to your Google Drive |
 | Instagram | Your saved posts |
 
+### Font
+
+[DM Sans](https://github.com/googlefonts/dm-fonts), on the website, is the only work by others that comes with savedddd. It stays under its own licence, the [SIL Open Font License 1.1](../src/reellib/fonts/OFL.txt).
+
+Everything else above is downloaded from its makers when you install, under their licences. savedddd does not include or change it.
+
 ## Where everything goes
 
 | What | Size | Where |
@@ -132,22 +136,22 @@ About 7 GB, downloaded once.
 
 ## Remove it
 
-In the `savedddd` folder, run `uv run uninstall.py`. It says what it will remove and asks first. On Windows, quit Claude Desktop before you start.
+In the `savedddd` folder, run `uv run uninstall.py`. It says what it will remove and asks first. On Windows, quit any AI app that uses the library before you start.
 
 | | Removed | Kept |
 |---|---|---|
-| `uv run uninstall.py` | The website, daily update, link to Claude, packages and models | **Your library**, so you can install again later |
+| `uv run uninstall.py` | The website, daily update, link to your AI app, packages and models | **Your library**, so you can install again later |
 | With `--keep-models` | The same, without the models | The models too, if another program uses them |
 | With `--delete-library` | Everything, with **every post you saved**. This cannot be undone | Nothing |
 
-uv, Claude Code and Firefox stay, because you may use them for something else. In Instagram, stop the daily export. In Google Drive, delete the old exports.
+uv and Claude Code stay, because you may use them for something else. In Instagram, stop the daily export. In Google Drive, delete the old exports.
 
 ## What leaves your computer
 
 | Goes to | What |
 |---|---|
 | Claude | For each post: its creator and the clipped text above. For each daily check: a search of your Google Drive for new exports |
-| Instagram | Requests for your posts, with the login in Firefox |
+| Instagram | Requests for each public post, without logging in |
 | Hugging Face, ModelScope, PyPI, PyTorch, GitHub | Downloads of models and packages. Nothing about your posts |
 
 Videos, pictures, full transcripts and the search index stay on your computer. When you ask your AI about your posts, it sees the ones it finds.

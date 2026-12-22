@@ -1,6 +1,6 @@
 [project]
 name = "savedddd"
-version = "1.1.1"
+version = "1.1.2"
 description = "A private, searchable library of the Instagram posts you save"
 readme = "README.md"
 license = "LicenseRef-savedddd"
@@ -9,7 +9,6 @@ requires-python = ">=3.12,<3.15"
 dependencies = [
     "av>=19.1.0",
     "faster-whisper>=1.2.1",
-    "gallery-dl>=1.32.22",
     "imageio-ffmpeg>=0.8.2",
     "onnxruntime>=1.32.0",
     "rapidocr>=3.10.0",

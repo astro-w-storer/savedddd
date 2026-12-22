@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import ai, config, mcp, process, system
+from . import ai, config, manage, mcp, process, system
 from . import library as lib
 from .db import DATA, connect
 from .sync import load_state, notice
@@ -147,7 +147,7 @@ def stats() -> dict:
 def setup() -> dict:
     return {"source": config.source(),
             "models": {"speech": process.WHISPER_MODEL, "meaning": process.EMBED_MODEL.split("/")[-1], "tags": ai.NAME},
-            "system": system.NAME,
+            "system": system.NAME, "daily": manage.daily_time(),
             "run": len(mcp.MODES["/mcp/full"]) > len(mcp.MODES["/mcp"])}
 
 
@@ -235,6 +235,10 @@ class Handler(BaseHTTPRequestHandler):
                 lib.drop(str(body["key"]))
                 self._json({"collections": lib.collections()})
                 return
+            if self.path == "/api/daily-time":
+                problem = manage.move_daily(str(body["time"]))
+                self._json({"problem": problem, "daily": manage.daily_time()})
+                return
             code = str(body["shortcode"])
             if self.path == "/api/post-collections":
                 lib.collect(code, list(body["collections"]))
@@ -252,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, b"not found", "text/plain")
         except (KeyError, TypeError, ValueError):
             self._send(400, b"bad request", "text/plain")
-        except Exception as e:
+        except (Exception, SystemExit) as e:
             print(f"[web] {self.path} failed: {e}", flush=True)
             self._send(500, b"failed", "text/plain")
 

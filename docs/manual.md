@@ -12,12 +12,11 @@ Download this project. On a Mac, keep it out of Documents, Desktop and Downloads
 2. `claude auth login`
 3. Connect Google Drive at https://claude.ai/settings/connectors
 4. `uv run savedddd setup`
-5. Log in to instagram.com in Firefox.
-6. [Set up the Instagram exports](instagram-export.md).
-7. `uv run savedddd doctor`
-8. `uv run savedddd schedule`
-9. `uv run savedddd connect`
-10. [Import your older posts](first-import.md).
+5. [Set up the Instagram exports](instagram-export.md).
+6. `uv run savedddd doctor`
+7. `uv run savedddd schedule`
+8. `uv run savedddd connect`
+9. [Import your older posts](first-import.md).
 
 Then open http://127.0.0.1:8420
 
@@ -25,7 +24,7 @@ Then open http://127.0.0.1:8420
 
 1. Instagram sends a daily export to your Google Drive.
 2. Claude's Google Drive connector finds new exports and saves them to disk.
-3. yt-dlp and gallery-dl download the posts.
+3. yt-dlp downloads the public posts, without logging in. A few are skipped, because Instagram only shows them to people who are logged in, and a few videos come in a lower quality.
 4. Whisper transcribes speech and RapidOCR reads on-screen text.
 5. bge-m3 indexes each post by meaning.
 6. Claude Haiku writes a summary and tags. [The topics come from your own posts](first-import.md#how-your-topics-are-made).
@@ -42,20 +41,20 @@ Start each with `uv run savedddd`.
 | `setup` | Changes where posts come from |
 | `daily` | Updates now |
 | `ingest FILE`, then `run` | Imports an export you downloaded |
-| `schedule` | Starts the website and daily update. `--time 18:30`, `--lan` for other devices at home, `--remove` to undo |
-| `connect` | Adds the library to Claude |
+| `schedule` | Starts the website and daily update. `--time 18:30`, which the Config page can also change, `--remove` to undo |
+| `connect` | Adds the library to Claude Code and the Claude desktop app. `--remove` to undo |
 | `web` | Runs the website by hand |
 
-In the background these run as `savedddd-daily` and `savedddd-website`. In Claude, the library is `savedddd-mcp`.
+In the background these run as `savedddd-daily` and `savedddd-website`. In your AI tool, the library is `savedddd-mcp`.
 
 ## Use it from your AI
 
-`connect` sets this up for Claude. For any other MCP app:
+Any AI tool that supports MCP can use the library:
 
 - Address: `http://127.0.0.1:8420/mcp/full`
 - Command: `uv run --directory /path/to/this/folder savedddd mcp`
 
-Both need the website running. From another device, use `http://YOUR-COMPUTER:8420/mcp`, which has every tool except `run`.
+`uv run savedddd connect` does this for you in Claude Code and the Claude desktop app. Both ways need the website running.
 
 | Tool | Does |
 |---|---|
@@ -75,7 +74,6 @@ Your AI can change tags, but it cannot delete posts. The website's MCP page has 
 |---|---|
 | `instagram_saved` | `all`, or one collection's name |
 | `instagram_sender` | Instead, for DMs: the profile name of the account that sends you posts |
-| `browser` | `firefox`, or `firefox:/path/to/profile`. Others work on some systems, but often not in the background |
 
 ## Update
 
@@ -88,6 +86,6 @@ Your posts, videos, collections, tags and settings stay as they are. The update:
 3. Swaps the program files and packages.
 4. Checks every post is still there, then starts the website and daily update again.
 
-If a step fails, it puts the old version back. On Windows, quit Claude Desktop first and use PowerShell.
+If a step fails, it puts the old version back. On Windows, quit any AI app that uses the library first, and use PowerShell.
 
 If you changed the code, it lists those files and stops. `uv run update.py --replace` carries on and keeps your versions in the backup.

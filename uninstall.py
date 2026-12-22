@@ -23,7 +23,7 @@ LEFT = """
 Still to do by hand, if you want to:
   Instagram: stop the daily export, in Accounts Center, Export your information
   Google Drive: delete the old exports, and disconnect it at https://claude.ai/settings/connectors
-Not removed, because other programs may use them: uv, Claude Code and Firefox. uv cache clean frees more space."""
+Not removed, because other programs may use them: uv and Claude Code. uv cache clean frees more space."""
 
 
 def attempt(what: str, *args) -> None:
@@ -46,7 +46,7 @@ def plan(keep_models: bool, delete_library: bool) -> str:
         saved = f"{update.counts().get('reels', 0):,} posts"
     except Exception:  # a damaged library must not stop someone removing it
         saved = "your posts"
-    lines = ["This removes:", "  The website and the daily update", "  savedddd from Claude", "  The Python packages, about 2 GB"]
+    lines = ["This removes:", "  The website and the daily update", "  The link to your AI app", "  The Python packages, about 2 GB"]
     if not keep_models:
         lines.append("  The speech and search models, about 7 GB. Use --keep-models if another program needs them")
     if delete_library:
@@ -74,7 +74,7 @@ def remove(keep_models: bool = False, delete_library: bool = False) -> None:
             update.run(update.PROGRAM, "schedule", "--remove")
         update.wait_for_website()
         if update.PROGRAM.exists():
-            attempt("savedddd from Claude", update.PROGRAM, "connect", "--remove")
+            attempt("the link to your AI app", update.PROGRAM, "connect", "--remove")
             for model in () if keep_models else MODELS:
                 attempt(model, update.PROGRAM.with_name("hf.exe" if update.WINDOWS else "hf"), "cache", "rm", "--yes", model)
     finally:
@@ -111,7 +111,7 @@ def main() -> None:
     except Problem as e:
         raise SystemExit(str(e)) from None
     except OSError as e:
-        hint = " Quit Claude Desktop fully, then run this again." if update.WINDOWS else " Run this again to finish."
+        hint = " Quit any AI app that uses the library, then run this again." if update.WINDOWS else " Run this again to finish."
         raise SystemExit(f"Some files could not be deleted: {e}.{hint}") from None
     print(LEFT)
 

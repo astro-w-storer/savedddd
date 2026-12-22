@@ -196,6 +196,9 @@ kbd{display:grid;place-items:center;min-width:34px;height:34px;padding:0 11px;bo
 /* Click to select the whole command. */
 .cmd{display:block;margin:0 0 8px;padding:12px 20px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);border-radius:20px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0;overflow-wrap:anywhere;user-select:all}
 .cmd+dl{margin-top:12px!important}
+#stats .timed div{align-items:center}
+#stats .timed input{width:auto;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge)}
+#stats .timed+.note{margin-top:16px}
 #stats .uses dt{flex:none;max-width:46%;color:var(--ink);font-weight:500}
 #stats .uses dd{color:var(--mute)}
 .tools{display:grid;gap:12px;margin:0;padding:0;list-style:none}
@@ -1075,8 +1078,7 @@ function flow(rows) {
 // Mirrors install.sh, install.ps1 and pyproject.toml. Change them together.
 // Each step: name, what it sets up, and its commands. "script" marks the ones the install script does.
 const PACKAGES = ['Python packages, about 2 GB', [
-  ['yt-dlp', 'Downloads reels'],
-  ['gallery-dl', 'Downloads posts and carousels'],
+  ['yt-dlp', 'Downloads reels and picture posts'],
   ['imageio-ffmpeg, av', 'Bundled ffmpeg. Gets audio and frames'],
   ['faster-whisper', 'Transcribes speech'],
   ['RapidOCR', 'Reads on-screen text'],
@@ -1089,10 +1091,9 @@ const MODELS = ['Models, about 7 GB', [
   ['PP-OCRv6', 'On-screen text, 0.1 GB']], ['uv run savedddd models'], 'script'];
 const uv = command => ['uv', [['uv', 'Installs Python and the Python packages']], [command], 'script'];
 const claudeCode = command => ['Claude Code', [['Claude Code', 'Reads Google Drive, writes summaries and tags']], [command], 'script'];
-const signIns = firefox => [
+const SIGN_INS = [
   ['Sign in to Claude', 'Use your Claude account. If the command is not found, open a new terminal first.', ['claude auth login']],
   ['Google Drive', 'Connect it at claude.ai/settings/connectors, with the same Claude account. Your daily Instagram export goes there.', []],
-  ['Firefox', firefox + ' Log in to instagram.com and stay logged in. Posts are downloaded with that login.', []],
   ['Check', 'Everything under \u201cNeeded\u201d should say ok. Each line that does not says how to fix it.', ['uv run savedddd doctor']]
 ];
 const UNIX = [uv('curl -LsSf https://astral.sh/uv/install.sh | sh'), claudeCode('curl -fsSL https://claude.ai/install.sh | bash'), PACKAGES, MODELS];
@@ -1100,7 +1101,7 @@ const PLATFORMS = {
   Mac: {
     needs: 'Needs Apple silicon and macOS 15 or newer. Keep the project folder out of Documents, Desktop and Downloads: macOS stops the daily update from reading them.',
     script: 'bash install.sh',
-    steps: [...UNIX, ...signIns('Get it from mozilla.org/firefox.')]
+    steps: [...UNIX, ...SIGN_INS]
   },
   Windows: {
     needs: 'Needs Windows 10 or 11 on a 64-bit Intel or AMD computer. Run these in PowerShell.',
@@ -1109,20 +1110,20 @@ const PLATFORMS = {
       uv('powershell -ExecutionPolicy Bypass -c "irm https://astral.sh/uv/install.ps1 | iex"'),
       claudeCode('powershell -ExecutionPolicy Bypass -c "irm https://claude.ai/install.ps1 | iex"'),
       ['Visual C++ Runtime', [['Visual C++ Runtime', 'Runs the models. Most computers have it']], ['winget install Microsoft.VCRedist.2015+.x64'], 'script'],
-      PACKAGES, MODELS, ...signIns('Get it from mozilla.org/firefox, not the Microsoft Store.')]
+      PACKAGES, MODELS, ...SIGN_INS]
   },
   Linux: {
     needs: 'Needs a 64-bit Intel, AMD or ARM computer. Works on any distribution.',
     script: 'bash install.sh',
     steps: [...UNIX,
       ['bubblewrap, optional', [['bubblewrap', "Sandbox for the MCP's run tool"]], ['Ubuntu or Debian: sudo apt update && sudo apt install bubblewrap', 'Fedora: sudo dnf install bubblewrap', 'Arch: sudo pacman -S bubblewrap', 'openSUSE: sudo zypper install bubblewrap'], 'script'],
-      ...signIns('Get it from your app store or mozilla.org/firefox.')]
+      ...SIGN_INS]
   }
 };
 
 const TOOLS = [
   ['search', 'Finds posts by meaning or exact words. You can narrow it by topic, creator, collection or the date you saved them. Weak matches are left out, and it shows up to 50 at a time.',
-    ['What have I saved about home networking?', 'Show me Claude Code posts I saved since November.']],
+    ['What have I saved about home networking?', 'Show me recipes I saved since November.']],
   ['read', 'Opens posts in full: the link, dates, caption, what was said and what was on screen. It reads up to 5 at a time, and says so if a very long text is cut.',
     ['Which five tools does that post name?', 'Give me the steps from that pasta reel.']],
   ['collection', 'Groups the posts it picked into a collection and gives you the link. It also appears on your Collections page.',
@@ -1142,6 +1143,33 @@ function choose(label, names, chosen, draw) {
   pick.append(...names.map(name => button(name, '', () => set(name))));
   set(chosen);
   return pick;
+}
+
+// The clock time new posts are looked for, with a way to change it.
+function dailyTime(saved) {
+  const row = el('form', 'row'), input = el('input'), b = el('button', 'pill', 'Save'), note = el('p', 'note');
+  const say = text => { note.textContent = text; };
+  const usual = 'savedddd looks for new posts at this time. If this computer is off, it does it when the computer is next on.';
+  input.type = 'time'; input.required = true; input.value = (saved || '').padStart(5, '0'); input.setAttribute('aria-label', 'Time of the daily update');
+  note.setAttribute('role', 'status');
+  b.disabled = true;
+  input.oninput = () => { b.disabled = !input.value || input.value === (saved || '').padStart(5, '0'); say(usual); };
+  row.onsubmit = async e => {
+    e.preventDefault();
+    b.disabled = true;
+    try {
+      const {problem, daily} = await post('daily-time', {time: input.value});
+      saved = daily;
+      say(problem || `Saved. New posts are looked for every day at ${daily}.`);
+      b.disabled = !problem;
+    } catch { say('Not saved. Check the server is running and try again.'); b.disabled = false; }
+  };
+  row.append(input, b);
+  say(usual);
+  const [head, list] = facts('Daily update', [['Look for new posts at', saved ? row : 'Not set up']]);
+  list.classList.add('timed');
+  if (!saved) say('In the savedddd folder, run: uv run savedddd schedule');
+  return [head, list, note];
 }
 
 const para = text => el('p', 'note', text);
@@ -1175,7 +1203,7 @@ function pipeline(models) {
   box.append(head, flow([
     [['Instagram export', 'Sent to Google Drive']],
     [['Find new posts', 'Google Drive connector']],
-    [['Download reels', 'yt-dlp'], ['Download posts', 'gallery-dl']],
+    [['Download posts', 'yt-dlp']],
     [['Extract audio and frames', 'ffmpeg']],
     [['Transcribe speech', 'Whisper ' + models.speech], ['Read on-screen text', 'RapidOCR']],
     [['Index by meaning', models.meaning]],
@@ -1194,17 +1222,18 @@ async function config() {
 async function showConfig() {
   const box = infoPage('Config');
   try {
-    const {source, models, system} = await config(), saved = source.type === 'saved';
+    const {source, models, system, daily} = await config(), saved = source.type === 'saved';
     box.append(
       ...facts('Source', [['Import from', saved ? 'Saved posts' : 'Direct messages'],
         saved ? ['Collection', source.name || 'All saved posts'] : ['Account tracked', source.name ? secret((/\s/.test(source.name) ? '' : '@') + source.name, 'account') : 'Not set']]),
+      ...dailyTime(daily),
       ...dependencies(system), pipeline(models));
   } catch { box.append(el('p', '', 'Could not load the config. Is the server running?')); }
 }
 
 async function showMcp() {
   const box = infoPage('MCP'), list = el('ul', 'tools');
-  const port = location.port || '80', local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  const port = location.port || '80';
   try {
     const {run, system} = await config();
     list.append(...TOOLS.map(([name, what, asks]) => {
@@ -1216,10 +1245,9 @@ async function showMcp() {
     box.append(
       para('Lets your AI look through this library. Connect it once, then ask in your own words and it picks the right tool. If it does not look here, start with \u201cCheck my saved posts\u201d. It can make collections and change tags, but it cannot delete posts. This website has to be running.'),
       el('h2', '', 'Connect your AI'),
-      el('h3', '', 'Claude Code and Claude Desktop'), el('code', 'cmd', 'uv run savedddd connect'), para('Run it in the project folder, then restart Claude.'),
-      el('h3', '', 'Another AI app on this computer'), el('code', 'cmd', `http://127.0.0.1:${port}/mcp/full`), para('Add this address as an MCP server. If the app asks for a command instead, use:'),
+      el('code', 'cmd', `http://127.0.0.1:${port}/mcp/full`), para('Add this address to your AI tool as an MCP server. If it asks for a command instead, use:'),
       el('code', 'cmd', 'uv run --directory /path/to/project savedddd mcp'),
-      el('h3', '', 'An AI app on another device'), el('code', 'cmd', `http://${local ? 'YOUR-COMPUTER' : location.hostname}:${port}/mcp`), para('Has every tool except run. Open the website to your network first with: uv run savedddd schedule --lan'),
+      para('For Claude Code and the Claude desktop app, this adds it for you. Run it in the project folder, then restart the app.'), el('code', 'cmd', 'uv run savedddd connect'),
       el('h2', '', 'What it can do'), list);
   } catch { box.append(el('p', '', 'Could not load this page. Is the server running?')); }
 }

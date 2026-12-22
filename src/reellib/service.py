@@ -226,13 +226,17 @@ def tasks(time: str, lan: bool) -> dict[str, str]:
     return {JOB: task(JOB, every_day, ["daily"]), SITE: task(SITE, every_minute, _web(lan))}
 
 
+def _create_task(name: str, text: str) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "task.xml"
+        path.write_text(text, encoding="utf-16")
+        _must("schtasks", "/Create", "/TN", name, "/XML", str(path), "/F")
+
+
 def _start_windows(time: str, lan: bool) -> None:
     for name, text in tasks(time, lan).items():
         system.call("schtasks", "/End", "/TN", name)
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "task.xml"
-            path.write_text(text, encoding="utf-16")
-            _must("schtasks", "/Create", "/TN", name, "/XML", str(path), "/F")
+        _create_task(name, text)
     _website(False, 20)  # a new one cannot start while the old one still holds the port
     _must("schtasks", "/Run", "/TN", SITE)
     if lan:
@@ -251,6 +255,21 @@ def start(time: str, lan: bool) -> None:
     (_start_mac if system.MAC else _start_windows if system.WINDOWS else _start_linux)(time, lan)
     if not _website(True, 90):
         print(f"The website has not started yet. If it stays that way, check that nothing else uses port {PORT}.")
+
+
+def set_time(time: str, lan: bool) -> None:
+    """Move the daily update and leave the website running. The website itself calls this."""
+    if system.MAC:
+        domain, path = f"gui/{os.getuid()}", _agent_dir() / f"{JOB}.plist"
+        system.call("launchctl", "bootout", f"{domain}/{JOB}")
+        path.write_bytes(plistlib.dumps(agents(time, lan)[JOB]))
+        _must("launchctl", "bootstrap", domain, str(path), tries=15)
+    elif system.WINDOWS:
+        _create_task(JOB, tasks(time, lan)[JOB])
+    else:
+        (_unit_dir() / f"{JOB}.timer").write_text(units(time, lan)[f"{JOB}.timer"], encoding="utf-8")
+        _must("systemctl", "--user", "daemon-reload")
+        _must("systemctl", "--user", "restart", f"{JOB}.timer")
 
 
 def stop() -> None:
