@@ -38,7 +38,8 @@ def main():
     p.add_argument("--time", default="12:00", help="When to update each day (default 12:00)")
     p.add_argument("--lan", action="store_true", help="Let other devices on your network open the website")
     p.add_argument("--remove", action="store_true", help="Stop and remove both")
-    sub.add_parser("connect", help="Add the library to Claude Code and Claude Desktop")
+    p = sub.add_parser("connect", help="Add the library to Claude Code and Claude Desktop")
+    p.add_argument("--remove", action="store_true", help="Take it out again")
     sub.add_parser("mcp", help="MCP server for apps that start one as a program; needs the website running")
     p = sub.add_parser("web", help="Serve the search and filter page on this machine")
     p.add_argument("--port", type=int, default=8420)
@@ -110,6 +111,8 @@ def main():
             manage.setup(a.dms, a.saved, a.browser)
         elif a.cmd == "schedule":
             manage.unschedule() if a.remove else manage.schedule(a.time, a.lan)
+        elif a.cmd == "connect":
+            manage.disconnect() if a.remove else manage.connect()
         else:
             getattr(manage, a.cmd)()
     elif a.cmd == "web":

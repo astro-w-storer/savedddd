@@ -166,10 +166,14 @@ def _add_to_desktop(path: Path) -> None:
         data = json.loads(path.read_text("utf-8") or "{}") if path.exists() else {}
     except ValueError:
         raise SystemExit(f"{path} is not valid JSON. Fix it, then run this again.") from None
-    if path.exists():
-        shutil.copy(path, path.with_suffix(".json.bak"))
     entry = {"command": str(PROGRAM), "args": ["mcp"], "env": {"REELLIB_HOME": str(ROOT)}}
     data.setdefault("mcpServers", {})[MCP_NAME] = entry
+    _write_desktop(path, data)
+
+
+def _write_desktop(path: Path, data: dict) -> None:
+    if path.exists():
+        shutil.copy(path, path.with_suffix(".json.bak"))
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     tmp.replace(path)
@@ -193,3 +197,28 @@ def connect() -> None:
         print("Claude Desktop: not found. If you have it, open it once, then run this again.")
     if not added:
         print(f"Found neither Claude Code nor Claude Desktop. Any MCP app can use http://127.0.0.1:{PORT}/mcp/full")
+
+
+def disconnect() -> None:
+    """Undo connect(). Leaves other servers, and a copy of the library in another folder, alone."""
+    if (claude := system.claude()) and not system.call(claude, "mcp", "get", MCP_NAME).returncode:
+        done = system.call(claude, "mcp", "remove", "--scope", "user", MCP_NAME)
+        if done.returncode:
+            raise SystemExit(f"Claude Code refused it: {done.stderr.strip() or done.stdout.strip()}")
+        print("Claude Code: removed")
+    for path in desktop_configs():
+        if _remove_from_desktop(path):
+            print("Claude Desktop: removed. Quit it fully, then open it again.")
+
+
+def _remove_from_desktop(path: Path) -> bool:
+    try:
+        data = json.loads(path.read_text("utf-8") or "{}") if path.exists() else {}
+    except ValueError:
+        raise SystemExit(f"{path} is not valid JSON. Take out {MCP_NAME} by hand.") from None
+    entry = data.get("mcpServers", {}).get(MCP_NAME)
+    if not entry or entry.get("env", {}).get("REELLIB_HOME") != str(ROOT):
+        return False
+    del data["mcpServers"][MCP_NAME]
+    _write_desktop(path, data)
+    return True

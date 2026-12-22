@@ -33,7 +33,7 @@ There is no built-in list. Your topics come from what you save.
 
 Different spellings, such as Home Lab and Homelab, become one topic without any help.
 
-To change your tags, ask your AI once the [MCP server is connected](../README.md#use-it-from-your-ai):
+To change your tags, ask your AI once the [MCP server is connected](manual.md#use-it-from-your-ai):
 
 | Say | What happens |
 |---|---|

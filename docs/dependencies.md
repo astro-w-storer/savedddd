@@ -117,7 +117,30 @@ About 7 GB, downloaded once.
 | Google | Instagram sends its exports to your Google Drive |
 | Instagram | Your saved posts |
 
-No API keys and no Google Cloud project.
+## Where everything goes
+
+| What | Size | Where |
+|---|---|---|
+| The program, your posts, tags and settings | 10 MB a post | The `savedddd` folder. Your library is in `data`, your settings in `config.toml` |
+| Python packages | 2.2 GB | `.venv` in the `savedddd` folder |
+| Python, and uv's download cache | 0.4 GB, plus up to 2 GB of cache | Home folder: `.local/share/uv` and `.cache/uv`. On Windows the cache is `AppData\Local\uv` |
+| Speech and search models | 7 GB | Home folder: `.cache/huggingface`. Other AI programs can share it |
+| uv and Claude Code | | Home folder: `.local` |
+| Background jobs | | Linux: `.config/systemd/user`. Mac: `Library/LaunchAgents`. Windows: Task Scheduler |
+
+`uv cache clean` frees the download cache at any time.
+
+## Remove it
+
+In the `savedddd` folder, run `uv run uninstall.py`. It says what it will remove and asks first. On Windows, quit Claude Desktop before you start.
+
+| | Removed | Kept |
+|---|---|---|
+| `uv run uninstall.py` | The website, daily update, link to Claude, packages and models | **Your library**, so you can install again later |
+| With `--keep-models` | The same, without the models | The models too, if another program uses them |
+| With `--delete-library` | Everything, with **every post you saved**. This cannot be undone | Nothing |
+
+uv, Claude Code and Firefox stay, because you may use them for something else. In Instagram, stop the daily export. In Google Drive, delete the old exports.
 
 ## What leaves your computer
 

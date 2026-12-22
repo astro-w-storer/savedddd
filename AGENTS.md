@@ -7,6 +7,7 @@ Turns the Instagram posts someone saves into a private, searchable library on th
 | Set it up | Follow [SETUP.md](SETUP.md) |
 | Import an export that has arrived | Follow [docs/first-import.md](docs/first-import.md) |
 | Update it | Run `uv run update.py`. If it lists changed files, ask before using `--replace`, then make their changes again from the backup |
+| Remove it | Ask if they want to keep their saved posts. Keep: `uv run uninstall.py --yes`. Delete: say how many posts and that it cannot be undone, get a clear yes, then add `--delete-library`. [Details](docs/dependencies.md#remove-it) |
 | Fix something | Run `uv run savedddd doctor` |
 | Use an AI other than Claude | Read the next section |
 
