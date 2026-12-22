@@ -1,0 +1,38 @@
+[project]
+name = "savedddd"
+version = "1.1.0"
+description = "A private, searchable library of the Instagram posts you save"
+readme = "README.md"
+license = "LicenseRef-savedddd"
+license-files = ["LICENSE", "src/reellib/fonts/OFL.txt"]
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "av>=19.1.0",
+    "faster-whisper>=1.2.1",
+    "gallery-dl>=1.32.22",
+    "imageio-ffmpeg>=0.8.2",
+    "onnxruntime>=1.32.0",
+    "rapidocr>=3.10.0",
+    "sentence-transformers>=6.3.0",
+    "sqlite-vec>=0.1.9",
+    "torch>=2.15.0",
+    "yt-dlp>=2026.12.6",
+]
+
+[project.scripts]
+savedddd = "reellib.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reellib"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

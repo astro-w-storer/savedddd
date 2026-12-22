@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>savedddd</title>
+<script>if (localStorage.theme === 'light') document.documentElement.dataset.theme = 'light';</script>
+<style>
+@font-face{font-family:"DM Sans";src:url(/fonts/dm-sans-latin-ext.woff2) format("woff2");font-weight:100 1000;font-display:swap;unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:"DM Sans";src:url(/fonts/dm-sans-latin.woff2) format("woff2");font-weight:100 1000;font-display:swap;unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{color-scheme:dark;--r:20px;--hair:#ffffff12;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 11' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 5.5 3.7 4 7.3-8'/%3E%3C/svg%3E");--out:cubic-bezier(.16,1,.3,1);--bg:#131211;--card:#1c1a18;--line:#302d29;--mute:#a49f97;--ink:#dad5cc;--acc:#ff8800;--acctext:#ff8800;--onacc:#1a1a1a;--field:#211f1c;--edge:#3e3a35;--edge2:#57524b;--shadow:#0008;--ring:#ff880033;--sheet:#181614;--float:#181614d9;--stage:#0c0b0a;--btn:#272421;--btnink:#bdb7ae;--btn2:#312d29;--redbg:#3b1a13;--redink:#f2ab98;--bright:#f3eee5;--prose:#c8c2b8;--well:#11100f;--thumb:#4a453f;--scrim:#000c}
+:root[data-theme=light]{color-scheme:light;--hair:#1a1a1a14;--bg:#fffbf5;--card:#f6f1e9;--line:#e6e0d6;--mute:#666666;--ink:#1a1a1a;--acctext:#1a1a1a;--field:#ffffff;--edge:#d8d2c7;--edge2:#b5aea2;--shadow:#1a1a1a1f;--sheet:#fffbf5;--float:#fffbf5e6;--stage:#e8e8e8;--btn:#f1ede6;--btnink:#4d4a45;--btn2:#e8e2d8;--redbg:#fbe3dc;--redink:#8f2c17;--bright:#000000;--prose:#3a3835;--well:#ffffff;--thumb:#c2bbaf;--scrim:#1a1a1a8c}
+*{box-sizing:border-box;scrollbar-color:var(--thumb) transparent}
+::selection{background:var(--acc);color:var(--onacc)}
+body{margin:0;background:var(--bg);color:var(--ink);caret-color:var(--acc);font:16px/1.5 "DM Sans",system-ui,sans-serif;letter-spacing:.01em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;letter-spacing:0}
+button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;background:var(--btn);border:0;border-radius:99px;min-height:40px;padding:0 20px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:10px;min-height:40px;padding:0 20px;border-radius:99px;background:var(--btn);color:var(--ink);font-size:15px;text-decoration:none}
+.pill:hover,button:hover{background:var(--btn2)}
+.pill[aria-pressed=true],.primary,.primary:hover{background:var(--acc);color:var(--onacc);font-weight:500}
+.icon{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;color:var(--btnink)}
+.icon:hover,.icon[aria-expanded=true]{color:var(--ink);background:var(--btn2)}
+.icon svg{width:20px;height:20px}
+.icon svg,.chip svg,#toggle svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon.set{color:var(--acctext);box-shadow:inset 0 0 0 2px var(--acc)}
+.icon.danger:hover,.icon.danger[aria-expanded=true],.destroy,.destroy:hover{background:var(--redbg);color:var(--redink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:26px;padding:2px 11px;font-size:13px;line-height:1.3;color:var(--btnink);text-align:left;overflow-wrap:anywhere}
+.chip:hover{color:var(--ink)}
+.chip[hidden]{display:none}
+.chip svg{flex:none;width:11px;height:8px}
+.chip svg.x{width:12px;height:12px}
+.chip.on,.chip.on:hover{min-height:34px;padding:0 12px 0 16px;font-size:14px;background:var(--acc);color:var(--onacc);font-weight:500}
+
+a.chip{background:var(--btn);border-radius:99px;text-decoration:none}
+a.chip:hover{background:var(--btn2)}
+
+.search{position:sticky;top:16px;z-index:5;display:flex;align-items:center;width:min(720px,calc(100% - 32px));height:64px;margin:clamp(88px,18vh,210px) auto 0;padding-left:26px;background:var(--field);border:1px solid var(--edge);border-radius:99px;box-shadow:0 12px 40px var(--shadow);transition:border-color .15s,box-shadow .15s}
+.search:hover{border-color:var(--edge2)}
+.search:focus-within{border-color:var(--acc);box-shadow:0 12px 40px var(--shadow),0 0 0 4px var(--ring)}
+.search>svg{flex:none;width:20px;height:20px;color:var(--mute)}
+.search input,.search select{border:0;background:none;outline:0;height:100%}
+#q{flex:1;min-width:0;font-size:18px;padding:0 16px}
+#q::placeholder{color:var(--mute);opacity:1}
+.rule{flex:none;width:1px;height:24px;background:var(--edge)}
+.search select{flex:none;max-width:44%;appearance:none;padding:0 50px 0 22px;font-size:15px;color:var(--mute);cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238c877f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 26px center}
+.search select:hover,.search select:focus-visible{color:var(--ink)}
+.search select:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.search select option{background:var(--field);color:var(--ink)}
+
+.browse{display:flex;flex-direction:column;align-items:center;gap:28px;padding:28px 24px 72px}
+#toggle{background:none;color:var(--mute)}
+#toggle:hover,#toggle[aria-expanded=true]{color:var(--ink)}
+#toggle:hover{background:var(--btn)}
+#toggle svg{width:12px;height:8px;transition:transform .15s}
+#toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#topics{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:1040px}
+#topics[hidden],#active:empty,#status:empty,#notice:empty{display:none}
+#active{justify-content:center}
+#status{color:var(--mute);font-size:15px;text-align:center}
+#notice{color:var(--acctext);font-size:15px;text-align:center}
+
+main{max-width:1840px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 120px}
+#grid{display:grid;gap:60px 36px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:18px}
+/* The hover surface sits 12px outside the picture, so its radius is the picture's plus 12. */
+.card::before{content:"";z-index:-1;position:absolute;inset:-12px;border-radius:calc(var(--r) + 12px);background:var(--card);opacity:0;transition:opacity .2s ease}
+.card:hover::before,.card:focus-within::before{opacity:1}
+.card>img,.card>.noimg{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--btn);border-radius:var(--r);outline:1px solid var(--hair);outline-offset:-1px}
+.info{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:0 6px 8px}
+.title,.title:hover{min-height:0;padding:0;background:none;border-radius:0;text-align:left;font-size:17px;line-height:1.45;text-wrap:pretty;overflow-wrap:anywhere}
+.title::after{content:"";position:absolute;inset:-12px;border-radius:calc(var(--r) + 12px);z-index:1}
+.title:focus-visible{outline:0}
+.title:focus-visible::after{outline:2px solid var(--acc);outline-offset:-2px}
+.info .chip{position:relative;z-index:2}
+
+/* Sheet 36, inset 16: pictures get 20, and the 40px round buttons sit true in the corners. */
+dialog{width:fit-content;max-width:96vw;height:94vh;max-height:94vh;background:var(--sheet);color:var(--ink);border:0;border-radius:calc(var(--r) + 16px);padding:0;overflow:hidden;box-shadow:0 24px 80px var(--shadow)}
+dialog::backdrop{background:var(--scrim)}
+#detail{height:100%}
+.detail{--ar:9/16;display:grid;grid-template-columns:min(50vw,16px + (94vh - 88px)*var(--ar)) minmax(0,660px);height:100%}
+.left{display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px 0 0 16px}
+.stage{position:relative;flex:1;min-height:0}
+.slides{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--r);background:var(--stage)}
+.slides>*{flex:0 0 100%;width:100%;height:100%;min-width:0;object-fit:contain;scroll-snap-align:start;display:block}
+.nav,.nav:hover{position:absolute;top:50%;translate:0 -50%;background:var(--float)}
+.nav.prev{left:12px}
+.nav.next{right:12px}
+.nav:disabled{visibility:hidden}
+.count{position:absolute;top:12px;right:12px;display:grid;place-items:center;height:32px;padding:0 14px;background:var(--float);border-radius:99px;font-size:14px;font-variant-numeric:tabular-nums}
+.by{flex:none;display:flex;align-items:center;height:72px;padding:0 6px;font-size:16px;color:var(--mute)}
+.by>div{min-width:0;overflow-wrap:anywhere}
+.by span{white-space:nowrap}
+.by a{color:var(--acctext);font-weight:500;text-decoration:underline transparent 2px;text-underline-offset:5px}
+.by a:hover,[data-theme=light] .by a{text-decoration-color:var(--acc)}
+.right{display:flex;flex-direction:column;min-width:0;min-height:0}
+.head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:32px;align-items:start;padding:16px 16px 0 48px}
+.head h2{margin:24px 0 0;font-size:clamp(24px,1.7vw,32px);line-height:1.28;text-wrap:pretty;overflow-wrap:anywhere}
+.scroll{flex:1;min-height:0;overflow:auto;padding:28px 48px 32px}
+.right .chips{gap:8px}
+.right .chip{min-height:34px;padding:4px 16px;font-size:15px}
+.chip.more{background:none;box-shadow:inset 0 0 0 1px var(--edge)}
+.chip.more[aria-expanded=true] svg{rotate:180deg}
+.why{margin-top:20px;font-size:15px;color:var(--mute)}
+.sections{margin-top:44px}
+details+details{border-top:1px solid var(--line)}
+summary{display:flex;justify-content:space-between;align-items:center;padding:22px 0;cursor:pointer;list-style:none;font-size:18px;font-weight:500;border-radius:12px}
+summary::after{content:"";width:12px;height:8px;background:var(--mute);mask:var(--chev) center/contain no-repeat}
+details[open]>summary::after{rotate:180deg}
+summary:hover{color:var(--bright)}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:66ch;padding:0 0 32px;font-size:17px;line-height:1.7;color:var(--prose)}
+.foot{flex:none;display:flex;flex-direction:column;gap:20px;padding:16px 16px 16px 48px;max-height:64%}
+.foot>.row{flex:none;justify-content:flex-end;gap:8px}
+.panel{overflow:auto;display:flex;flex-direction:column;gap:18px;margin:0 28px 0 -4px;padding:4px}
+.panel h3{margin:0;font-size:20px}
+.panel p{margin:0;color:var(--prose)}
+.panel label{display:grid;gap:10px}
+.panel input,.panel textarea{width:100%;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge)}
+.panel textarea{resize:none;padding:12px 20px;border-radius:20px}
+.err{color:var(--redink)}
+.err:empty{display:none}
+
+#tools{position:fixed;top:24px;right:24px;z-index:6;display:flex;gap:8px}
+#theme svg+svg,[data-theme=light] #theme svg{display:none}
+[data-theme=light] #theme svg+svg{display:block}
+/* Menu 24, inset 8: items get 16. */
+#menu{position:fixed;inset:76px 24px auto auto;margin:0;width:272px;padding:8px;background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:24px;box-shadow:0 12px 40px var(--shadow)}
+#menu button,#menu a{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0 14px;border-radius:15px;background:none;color:inherit;font-size:15px;text-align:left;text-decoration:none}
+#menu button:hover,#menu a:hover{background:var(--btn2)}
+#menu [hidden]{display:none}
+#menu h2{margin:10px 14px 6px;font-size:14px;font-weight:400;color:var(--mute)}
+#menu hr{border:0;border-top:1px solid var(--line);margin:8px 14px}
+#sorts [aria-pressed=true]{font-weight:500}
+#sorts [aria-pressed=true]::after{content:"";width:14px;height:11px;background:var(--acc);mask:var(--tick) center/contain no-repeat}
+
+.coll{display:flex;flex-direction:column;align-items:center;gap:16px;padding:clamp(72px,13vh,140px) 24px 0;text-align:center}
+.coll h1,#stats h1{margin:0;font-size:clamp(30px,2.4vw,42px);line-height:1.2}
+.coll h1{max-width:24em;text-wrap:balance;overflow-wrap:anywhere}
+.coll p{margin:0;color:var(--mute);font-size:17px}
+.coll .row{justify-content:center;margin-top:12px}
+.coll[hidden],.collection .search,.collection .browse{display:none}
+.collection main{padding-top:80px}
+#stats>p{color:var(--mute)}
+#stats{width:min(720px,100% - 48px);margin:0 auto;padding:clamp(72px,13vh,140px) 0 120px}
+#stats[hidden],.stats .search,.stats .browse,.stats main{display:none}
+#stats h2{margin:64px 0 20px;font-size:20px}
+#stats dl{margin:0;padding:12px 28px;background:var(--card);border-radius:28px}
+#stats dl div{display:flex;justify-content:space-between;gap:24px;padding:16px 0;font-size:17px}
+#stats dt{color:var(--mute)}
+#stats dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#stats dl:has(kbd) div{align-items:center;padding:12px 0}
+#stats dd:has(kbd){flex:none;display:flex;gap:6px}
+kbd{display:grid;place-items:center;min-width:34px;height:34px;padding:0 11px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge),0 2px 0 var(--edge);font:500 15px/1 "DM Sans",system-ui,sans-serif}
+.new{margin-top:40px}
+.new input{flex:1;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+/* Rows 28, inset 16: pictures get 12. */
+.folders{display:grid;gap:12px;margin:24px 0 0;padding:0;list-style:none}
+.folder{display:flex;align-items:center;gap:20px;min-height:108px;padding:16px 24px 16px 16px;background:var(--card);color:inherit;border-radius:28px;text-decoration:none;transition:background-color .15s ease}
+.folder:hover{background:var(--btn)}
+.folder b{display:block;font-size:18px;font-weight:500;overflow-wrap:anywhere}
+.folder>span:last-child{min-width:0;color:var(--mute)}
+.folder b{color:var(--ink)}
+.covers{flex:none;display:grid;grid-template-columns:repeat(3,57px);gap:6px}
+.covers>*{width:57px;height:76px;object-fit:cover;background:var(--btn);border-radius:12px;outline:1px solid var(--hair);outline-offset:-1px}
+.switch{display:inline-flex;gap:4px;margin-top:32px;padding:4px;border-radius:99px;background:var(--card)}
+.switch button{background:none;color:var(--mute);font-size:15px}
+.switch button:hover{color:var(--ink)}
+.switch [aria-pressed=true],.switch [aria-pressed=true]:hover{background:var(--acc);color:var(--onacc);font-weight:500}
+#stats dl:has(.icon) div{align-items:center}
+#stats dd:has(.icon){display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+#stats dd .icon{margin:-8px -10px -8px 0;background:none}
+#stats dd .icon:hover{background:var(--btn)}
+.flow{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.flow li{display:grid;gap:8px}
+.flow li>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+.flow svg{justify-self:center;width:12px;height:24px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.step{padding:16px 12px;background:var(--card);border-radius:var(--r);text-align:center;overflow-wrap:anywhere}
+.step b{display:block;font-size:17px;font-weight:500}
+.step span{color:var(--mute);font-size:15px}
+#stats h3{margin:36px 0 12px;font-size:17px;font-weight:500}
+#stats h2+h3{margin-top:0}
+#stats h2+.switch{margin-top:0}
+#stats h1+.note{margin-top:20px}
+#stats .steps>.note:first-child{margin-top:20px}
+#stats .steps h3+.note{margin-bottom:12px}
+#stats details{margin-top:64px}
+#stats summary{padding:0 4px 0 0}
+#stats summary h2{margin:0}
+#stats details .flow{margin-top:24px}
+#stats .note{margin:0 0 20px;max-width:62ch;color:var(--mute)}
+#stats .note+h3{margin-top:28px}
+#stats .sys{margin:12px 0 6px;font-size:15px}
+/* Click to select the whole command. */
+.cmd{display:block;margin:0 0 8px;padding:12px 20px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);border-radius:20px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0;overflow-wrap:anywhere;user-select:all}
+.cmd+dl{margin-top:12px!important}
+#stats .uses dt{flex:none;max-width:46%;color:var(--ink);font-weight:500}
+#stats .uses dd{color:var(--mute)}
+.tools{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.tools li{padding:22px 28px;background:var(--card);border-radius:28px}
+.tools b{font-size:18px;font-weight:600}
+.tools p{margin:6px 0 0;color:var(--prose)}
+.tools .ask{color:var(--mute)}
+#stats .pill b{font-weight:400;color:var(--mute)}
+
+@media(max-width:960px){#tools{position:absolute;top:16px;right:16px}#menu{inset:68px 16px auto auto}}
+@media(max-width:560px){#stats .uses div{display:block}#stats .uses dt{max-width:none}#stats .uses dd{text-align:left}.covers{grid-template-columns:57px}.covers>*+*{display:none}}
+@media(max-width:860px){#grid{gap:48px 28px}dialog{overflow:auto}.detail{display:block;height:auto}.left{height:80vh;padding-right:16px}.head{padding-left:24px}.head h2{margin-top:6px}.scroll{padding:24px}.sections{margin-top:32px}.foot{padding-left:24px;max-height:none}.panel{margin-right:4px}}
+button,.pill,.chip,.icon,#menu a{transition:color .15s ease,background-color .15s ease,scale .16s var(--out)}
+button:active:not(.title),a.pill:active{scale:.97}
+.card{transition:scale .16s var(--out)}
+.card:has(.title:active){scale:.985}
+dialog{transition:opacity .22s var(--out),scale .22s var(--out)}
+dialog::backdrop{transition:opacity .22s var(--out)}
+dialog.closing,dialog.closing::backdrop{opacity:0;transition-duration:.14s}
+dialog.closing{scale:.98}
+#menu{z-index:7;transform-origin:calc(100% - 22px) -8px;opacity:0;scale:.95;pointer-events:none;transition:opacity .12s var(--out),scale .12s var(--out),display .12s allow-discrete,overlay .12s allow-discrete}
+#menu:popover-open{opacity:1;scale:1;pointer-events:auto;transition-duration:.18s}
+#topics{transition:opacity .22s var(--out),translate .22s var(--out)}
+@starting-style{dialog[open]{opacity:0;scale:.97}dialog[open]::backdrop{opacity:0}#menu:popover-open{opacity:0;scale:.95}#topics:not([hidden]){opacity:0;translate:0 -8px}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+.keys :is(dialog,#menu,#topics,.card,button),.keys dialog::backdrop{transition:none}
+@media(prefers-reduced-motion:reduce){button,a,.card,dialog,#menu,#topics{scale:none!important;translate:none!important}.nav{translate:0 -50%!important}}
+</style>
+</head>
+<body>
+<div id="tools">
+<button id="theme" class="icon"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.2v1.6M10 16.2v1.6M2.2 10h1.6M16.2 10h1.6M4.5 4.5l1.1 1.1M14.4 14.4l1.1 1.1M4.5 15.5l1.1-1.1M14.4 5.6l1.1-1.1"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.8 11.8A7 7 0 0 1 8.2 3.2a7 7 0 1 0 8.6 8.6z"/></svg></button>
+<button id="menuBtn" class="icon" popovertarget="menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13"/></svg></button>
+</div>
+<div id="menu" popover>
+  <div id="sorts"><h2>Sort by</h2>
+    <button data-sort="match">Best match</button>
+    <button data-sort="new">Newest saved first</button>
+    <button data-sort="old">Oldest saved first</button>
+    <hr></div>
+  <a href="/collections">Collections</a>
+  <a href="/stats">Statistics</a>
+  <a href="/config">Config</a>
+  <a href="/mcp-guide">MCP</a>
+  <a href="/keys">Keyboard controls</a>
+</div>
+<section id="stats" hidden><h1></h1></section>
+<header id="coll" class="coll" hidden><h1></h1><p></p><div class="row"><a class="pill" href="/">Open full library</a><a class="pill" href="/collections">All collections</a><button id="dropColl" class="pill">Delete collection</button></div></header>
+<div class="search" role="search">
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+  <input id="q" type="search" placeholder="Search content" aria-label="Search content" autocomplete="off">
+  <span class="rule"></span>
+  <select id="mode" aria-label="Search mode">
+    <option value="smart">Meaning and words</option>
+    <option value="words">Exact words, all text</option>
+    <option value="tags">Exact words, tags only</option>
+  </select>
+</div>
+<section class="browse" aria-label="Browse">
+  <button id="toggle" class="pill" aria-expanded="false" aria-controls="topics">Topics <svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg></button>
+  <div id="topics" hidden></div>
+  <div id="active" class="row"></div>
+  <div id="status" role="status">Loading</div>
+  <div id="notice" role="status"></div>
+</section>
+<main><div id="grid"></div><div id="more"></div></main>
+<dialog id="dlg" aria-label="Post"><div id="detail"></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const PAGE = 60, TOP_TOPICS = 25;
+let reels = [], filters = [], order = null, shown = PAGE, seq = 0, timer, current = [], note = '', stale = false, collections = [], collection = null;
+const statsPage = location.pathname === '/stats', keysPage = location.pathname === '/keys', configPage = location.pathname === '/config', mcpPage = location.pathname === '/mcp-guide', collectionsPage = location.pathname === '/collections';
+const infoOnly = statsPage || keysPage || configPage || mcpPage || collectionsPage;
+let rankSort = 'match', back = null;
+const collectionId = (location.pathname.match(/^\/c\/(\w+)$/) || [])[1];
+for (const [type, value] of new URLSearchParams(location.search))
+  if (['topic', 'keyword', 'owner'].includes(type)) filters.push({type, value});
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+const src = p => '/' + p.split('/').map(encodeURIComponent).join('/');
+// Typing collection:name shows that collection's posts.
+const tagQuery = () => ($('q').value.trim().toLowerCase().match(/^collection:\s*(.*)$/) || [])[1];
+const words = () => tagQuery() == null && $('q').value.toLowerCase().match(/[\p{L}\p{N}_]+/gu) || [];
+const collectionsOf = r => collections.filter(c => c.codes.includes(r.shortcode));
+const plural = n => `${n} ${n === 1 ? 'post' : 'posts'}`;
+const texts = r => ({
+  keywords: r.keywords.join(' '), topics: r.topics.join(' '), summary: r.summary || '',
+  transcript: r.transcript || '', 'on-screen text': r.ocr_text || '', caption: r.caption || '', creator: r.owner || ''
+});
+const TAGS = ['keywords', 'topics', 'summary'];
+
+function matchesFilter(r, f) {
+  if (f.type === 'topic') {
+    const v = f.value.toLowerCase();
+    return r.topics.some(t => t.toLowerCase() === v || t.toLowerCase().startsWith(v + ' > '));
+  }
+  if (f.type === 'keyword') return r.keywords.includes(f.value);
+  return r.owner === f.value;
+}
+
+function results() {
+  if (collectionId) {
+    const by = new Map(reels.map(r => [r.shortcode, r]));
+    return sorted((collection ? collection.codes : []).map(c => by.get(c)).filter(Boolean));
+  }
+  const ws = words(), mode = $('mode').value, named = tagQuery();
+  let list = reels;
+  if (named != null) {
+    const codes = new Set(collections.filter(c => c.title.toLowerCase().startsWith(named)).flatMap(c => c.codes));
+    list = reels.filter(r => codes.has(r.shortcode));
+  } else if (ws.length && mode === 'smart') {
+    const by = new Map(reels.map(r => [r.shortcode, r]));
+    list = (order || []).map(c => by.get(c)).filter(Boolean);
+  } else if (ws.length) {
+    list = reels.filter(r => {
+      const t = texts(r);
+      const hay = (mode === 'tags' ? TAGS.map(k => t[k]) : Object.values(t)).join(' ').toLowerCase();
+      return ws.every(w => hay.includes(w));
+    });
+  }
+  return sorted(list.filter(r => filters.every(f => matchesFilter(r, f))));
+}
+
+// Meaning searches and collections have their own order, so they get a separate sort from browsing.
+const ranked = () => !!collectionId || ($('mode').value === 'smart' && words().length > 0);
+const sortBy = () => ranked() ? rankSort : localStorage.sort === 'old' ? 'old' : 'new';
+
+function sorted(list) {
+  const by = sortBy();
+  return by === 'match' ? list : [...list].sort((a, b) => by === 'old' ? a.sent_at - b.sent_at : b.sent_at - a.sent_at);
+}
+
+function drawSorts() {
+  for (const b of document.querySelectorAll('#sorts button')) {
+    b.setAttribute('aria-pressed', b.dataset.sort === sortBy());
+    if (b.dataset.sort === 'match') { b.hidden = !ranked(); b.textContent = collectionId ? 'Collection order' : 'Best match'; }
+  }
+}
+
+function toggle(type, value) {
+  if (collectionId) { location.href = '/?' + new URLSearchParams({[type]: value}); return; }
+  const i = filters.findIndex(f => f.type === type && f.value === value);
+  if (i >= 0) filters.splice(i, 1); else filters.push({type, value});
+  shown = PAGE; back = null;
+  $('dlg').close();
+  render();
+  toResults();
+}
+
+function toResults() {
+  const y = document.querySelector('main').offsetTop - 100;
+  if (scrollY > y) scrollTo(0, y);
+}
+
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+function topics() {
+  const seen = new Map();
+  for (const r of reels)
+    for (const [k, v] of new Map(r.topics.map(t => t.split(' > ')[0]).map(t => [t.toLowerCase(), t]))) {
+      const e = seen.get(k) || {name: v, n: 0};
+      e.n++;
+      seen.set(k, e);
+    }
+  const top = [...seen.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, TOP_TOPICS);
+  $('topics').replaceChildren(...top.map(({name}) => {
+    const b = el('button', 'pill', name);
+    b.onclick = () => {
+      const on = filters.some(f => f.type === 'topic' && same(f.value, name));
+      filters = filters.filter(f => f.type !== 'topic');
+      if (!on) filters.push({type: 'topic', value: name});
+      shown = PAGE;
+      render();
+    };
+    return b;
+  }));
+}
+
+function chips(r, max = Infinity) {
+  const box = el('div', 'chips');
+  const tags = [...r.topics.map(v => ['topic', v]), ...r.keywords.map(v => ['keyword', v])];
+  for (const [type, v] of tags.slice(0, max)) {
+    const b = el('button', 'chip', v);
+    b.onclick = () => toggle(type, v);
+    box.append(b);
+  }
+  return box;
+}
+
+function why(r) {
+  const ws = words();
+  if (!ws.length) return null;
+  const hit = Object.entries(texts(r)).filter(([, t]) => ws.some(w => t.toLowerCase().includes(w))).map(([k]) => k);
+  return el('div', 'why', hit.length ? 'Words found in: ' + hit.join(', ') : 'Matched by meaning only');
+}
+
+const ICONS = {
+  collect: 'M2.5 5.5a1 1 0 0 1 1-1h4l1.8 2h7.2a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1zM10 9v5M7.5 11.5h5',
+  close: 'M5 5l10 10M15 5L5 15', prev: 'M12.5 4l-6 6 6 6', next: 'M7.5 4l6 6-6 6',
+  flag: 'M5 18V3M5 3.5h10.5L13 7.5l2.5 4H5', trash: 'M3 5.5h14M8 5.5V3h4v2.5M5 5.5l.8 11.5h8.4L15 5.5M8.3 9v5M11.7 9v5',
+  show: 'M2 10s3-5.2 8-5.2 8 5.2 8 5.2-3 5.2-8 5.2S2 10 2 10zM10 7.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z',
+  hide: 'M4.4 6.4C2.8 7.9 2 10 2 10s3 5.2 8 5.2c1.2 0 2.3-.3 3.3-.7M8 5c.6-.1 1.3-.2 2-.2 5 0 8 5.2 8 5.2s-.7 1.3-2 2.6M3 3l14 14'
+};
+
+function svg(path, box = '0 0 20 20') {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('viewBox', box); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', path);
+  s.append(p);
+  return s;
+}
+
+function icon(name, label, cls = '') {
+  const b = el('button', 'icon ' + cls);
+  b.title = label; b.setAttribute('aria-label', label);
+  b.append(svg(ICONS[name]));
+  return b;
+}
+
+function button(text, cls, fn) {
+  const b = el('button', cls, text);
+  b.onclick = fn;
+  return b;
+}
+
+async function post(path, data) {
+  const res = await fetch('/api/' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+function changed(r, values) {
+  Object.assign(r, values);
+  const live = reels.find(x => x.shortcode === r.shortcode);
+  if (live) Object.assign(live, values);
+  topics();
+  stale = true;
+}
+
+function title(r) {
+  if (r.summary) return r.summary;
+  const line = (r.caption || '').trim().split('\n')[0];
+  return (line.length > 140 ? line.slice(0, 140).replace(/\s+\S*$/, '') + '...' : line) || 'No summary yet';
+}
+
+function card(r) {
+  const c = el('article', 'card'), info = el('div', 'info');
+  c.dataset.code = r.shortcode;
+  const pic = el(r.thumb_path ? 'img' : 'div', r.thumb_path ? '' : 'noimg');
+  if (r.thumb_path) { pic.loading = 'lazy'; pic.alt = ''; pic.src = src(r.thumb_path); }
+  const t = el('button', 'title', title(r));
+  t.onclick = () => open(r);
+  info.append(t, chips(r, 3));
+  c.append(pic, info);
+  return c;
+}
+
+function stage(r, d) {
+  const flat = p => p.split('/').length === 2;
+  const files = r.media.filter(p => !(r.video_path && p === r.thumb_path && flat(p)));
+  const box = el('div', 'stage'), slides = el('div', 'slides');
+  let moved = false;
+  const fit = (x, w, h) => {
+    if (x === slides.firstChild && w && h) d.style.setProperty('--ar', Math.min(w / h, 1.1));
+    if (!moved) requestAnimationFrame(() => { if (!moved) slides.scrollLeft = 0; });
+  };
+  slides.onwheel = slides.onpointerdown = () => { moved = true; };
+  for (const p of files) {
+    const video = /\.(mp4|webm|mov|mkv|m4v)$/i.test(p), x = el(video ? 'video' : 'img');
+    if (video) {
+      x.controls = true; x.preload = 'metadata';
+      if (r.thumb_path && flat(p)) x.poster = src(r.thumb_path);
+      x.onloadedmetadata = () => fit(x, x.videoWidth, x.videoHeight);
+    } else { x.alt = ''; x.onload = () => fit(x, x.naturalWidth, x.naturalHeight); }
+    x.src = src(p);
+    slides.append(x);
+  }
+  box.append(slides);
+  if (files.length > 1) {
+    const prev = icon('prev', 'Previous', 'nav prev'), next = icon('next', 'Next', 'nav next'), count = el('div', 'count');
+    const at = () => Math.round(slides.scrollLeft / (slides.clientWidth || 1));
+    const go = n => { moved = true; slides.scrollTo({left: (at() + n) * slides.clientWidth, behavior: calm() ? 'auto' : 'smooth'}); };
+    let last = 0;
+    const sync = () => {
+      const i = at();
+      if (i !== last) slides.querySelectorAll('video').forEach(v => v.pause());
+      last = i;
+      count.textContent = `${i + 1} / ${files.length}`;
+      prev.disabled = i === 0; next.disabled = i === files.length - 1;
+    };
+    prev.onclick = () => go(-1); next.onclick = () => go(1); slides.onscroll = sync;
+    d.slide = go;
+    sync();
+    box.append(prev, next, count);
+  }
+  return box;
+}
+
+function tagList(r) {
+  const box = chips(r), rest = [...box.children].slice(3);
+  box.prepend(...collectionsOf(r).map(c => { const a = el('a', 'chip', 'collection:' + c.title); a.href = '/c/' + c.key; return a; }));
+  if (!rest.length) return box;
+  const b = el('button', 'chip more', `${rest.length} more`);
+  b.append(svg('m1 1.5 4.5 4.5L10 1.5', '0 0 11 8'));
+  const show = on => {
+    rest.forEach(x => { x.hidden = !on; });
+    b.firstChild.data = on ? 'Fewer' : `${rest.length} more`;
+    b.setAttribute('aria-expanded', on);
+  };
+  b.onclick = () => show(rest[0].hidden);
+  show(false);
+  box.append(b);
+  return box;
+}
+
+function reportPanel(r, done) {
+  const p = el('div', 'panel'), err = el('div', 'err'), text = el('textarea'), label = el('label', '', 'What is wrong with this post?');
+  let tags = {topics: [...r.topics], keywords: [...r.keywords], collections: collectionsOf(r).map(c => c.title)}, dirty = false, moved = false;
+  text.rows = 3; text.value = r.flag ? r.flag.note : '';
+  label.append(text);
+  p.append(el('h3', '', 'Report or edit'), label);
+  let add = () => {};
+  if (r.tagged_at) {
+    const list = el('div', 'chips'), input = el('input'), row = el('div', 'row');
+    const draw = () => list.replaceChildren(...['collections', 'topics', 'keywords'].flatMap(k => tags[k].map(v => {
+      const b = button((k === 'collections' ? 'collection:' : '') + v, 'chip', () => { tags[k] = tags[k].filter(x => x !== v); if (k === 'collections') moved = true; else dirty = true; draw(); }), x = svg('M2 2l8 8M10 2l-8 8', '0 0 12 12');
+      x.classList.add('x');
+      b.append(x);
+      b.setAttribute('aria-label', 'Remove tag ' + v);
+      return b;
+    })));
+    add = () => {
+      const v = input.value.trim().replace(/\s+/g, ' ');
+      input.value = '';
+      const named = v.match(/^collection:\s*(.+)$/i);
+      if (named) { if (!tags.collections.some(x => same(x, named[1]))) tags.collections.push(named[1]); moved = true; draw(); return; }
+      if (!v || [...tags.topics, ...tags.keywords].some(x => same(x, v))) return;
+      const topic = reels.flatMap(x => x.topics).find(t => same(t, v));
+      if (topic) tags.topics.push(topic); else tags.keywords.push(v.toLowerCase());
+      dirty = true;
+      draw();
+    };
+    input.placeholder = 'Add a tag'; input.maxLength = 60; input.setAttribute('aria-label', 'Add a tag');
+    input.style.flex = '1'; input.style.width = 'auto';
+    input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    row.append(input, button('Add', '', () => add()));
+    draw();
+    p.append(el('div', '', 'Tags'), list, row);
+  } else p.append(el('p', '', 'Tags can be edited once this post has been tagged.'));
+  const save = async text => {
+    add();
+    err.textContent = '';
+    try {
+      const {topics, keywords} = tags;
+      if (dirty) { await post('tags', {shortcode: r.shortcode, topics, keywords}); changed(r, {topics, keywords}); dirty = false; }
+      if (moved) { setCollections((await post('post-collections', {shortcode: r.shortcode, collections: tags.collections})).collections); moved = false; }
+      if (text !== (r.flag ? r.flag.note : '') || (!text && r.flag)) {
+        await post('flag', {shortcode: r.shortcode, flagged: !!text, note: text});
+        changed(r, {flag: text ? {note: text} : null});
+      }
+      done();
+    } catch { err.textContent = 'Not saved. Check the server is running and try again.'; }
+  };
+  const row = el('div', 'row');
+  row.append(button('Save', 'primary', () => save(text.value.trim())));
+  if (r.flag) row.append(button('Resolve report', '', () => save('')));
+  row.append(button('Cancel', '', done));
+  p.append(err, row);
+  return p;
+}
+
+function setCollections(list) {
+  collections = list;
+  collection = collections.find(c => c.key === collectionId) || null;
+  stale = true;
+}
+
+// A name and a button. make() gets the name and returns an error to show, or nothing.
+function nameForm(make, text) {
+  const row = el('form', 'row'), input = el('input'), b = el('button', 'primary', text), err = el('div', 'err');
+  input.placeholder = 'Name a new collection'; input.maxLength = 80; input.setAttribute('aria-label', input.placeholder);
+  input.style.flex = '1'; input.style.width = 'auto';
+  row.append(input, b);
+  row.onsubmit = async e => {
+    e.preventDefault();
+    const name = input.value.trim().replace(/\s+/g, ' ');
+    if (!name) { input.focus(); return; }
+    b.disabled = true;
+    try { err.textContent = await make(name) || ''; if (!err.textContent) input.value = ''; }
+    catch { err.textContent = 'Not saved. Check the server is running and try again.'; }
+    b.disabled = false;
+  };
+  return [row, err];
+}
+
+function collectPanel(r, changed, done) {
+  const p = el('div', 'panel'), list = el('div', 'chips'), fail = el('div', 'err');
+  const mine = () => collectionsOf(r).map(c => c.title);
+  const save = async titles => {
+    setCollections((await post('post-collections', {shortcode: r.shortcode, collections: titles})).collections);
+    draw();
+    changed();
+  };
+  const order = [...collections].sort((a, b) => b.codes.includes(r.shortcode) - a.codes.includes(r.shortcode)).map(c => c.key);
+  const draw = () => {
+    const at = c => { const i = order.indexOf(c.key); return i < 0 ? -1 : i; };
+    list.replaceChildren(...[...collections].sort((a, b) => at(a) - at(b)).map(c => {
+      const on = c.codes.includes(r.shortcode), b = button(c.title, 'pill', async () => {
+        fail.textContent = '';
+        try { await save(on ? mine().filter(t => t !== c.title) : [...mine(), c.title]); [...list.children].find(x => x.textContent === c.title)?.focus(); }
+        catch { fail.textContent = 'Not saved. Check the server is running and try again.'; }
+      });
+      b.setAttribute('aria-pressed', on);
+      return b;
+    }));
+    list.hidden = !collections.length;
+  };
+  draw();
+  const row = el('div', 'row');
+  row.append(button('Done', '', done));
+  p.append(el('h3', '', 'Collections'), list, fail, ...nameForm(name => save([...mine(), name]), 'Create and add'), row);
+  return p;
+}
+
+function deletePanel(r, done) {
+  const p = el('div', 'panel'), err = el('div', 'err'), row = el('div', 'row');
+  const info = el('p', '', 'Removes it from the library and permanently deletes its video and image files. A small text record is kept, marked as deleted, so future syncs skip it.');
+  fetch('/api/size?code=' + encodeURIComponent(r.shortcode)).then(x => x.json()).then(n => { info.textContent += ` Frees ${(n / 1e6).toFixed(1)} MB.`; }).catch(() => {});
+  const b = button('Delete post', 'destroy', async () => {
+    b.disabled = true; err.textContent = '';
+    try {
+      await post('delete', {shortcode: r.shortcode});
+      reels = reels.filter(x => x.shortcode !== r.shortcode);
+      stale = true;
+      topics();
+      $('dlg').close();
+    } catch { b.disabled = false; err.textContent = 'Delete did not finish. Check the server log.'; }
+  });
+  row.append(b, button('Cancel', '', done));
+  p.append(el('h3', '', 'Delete this post?'), info, err, row);
+  return p;
+}
+
+// Keyboard actions stay instant; motion is for the mouse and touch.
+const root = document.documentElement;
+addEventListener('keydown', () => root.classList.add('keys'), true);
+addEventListener('pointerdown', () => root.classList.remove('keys'), true);
+const calm = () => root.classList.contains('keys') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function shut() {
+  if (root.classList.contains('keys')) { $('dlg').close(); return; }
+  $('dlg').classList.add('closing');
+  setTimeout(() => { if ($('dlg').classList.contains('closing')) $('dlg').close(); }, 140);
+}
+
+function step(r, n) {
+  const next = current[current.findIndex(x => x.shortcode === r.shortcode) + n];
+  if (next) { open(next); back = next.shortcode; }
+}
+
+function open(r) {
+  const d = el('div', 'detail'), left = el('div', 'left'), right = el('div', 'right');
+  const by = el('div', 'by'), who = el('div'), a = el('a', '', '@' + (r.owner || 'unknown'));
+  a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = 'Open on Instagram';
+  const day = t => new Date(t * 1000).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+  who.append(a, ' - ');
+  if (r.posted_at) who.append(el('span', '', `posted: ${day(r.posted_at)} \u2192`), ' ');
+  who.append(el('span', '', `saved: ${day(r.sent_at)}`));
+  by.append(who);
+  left.append(stage(r, d), by);
+
+  const head = el('div', 'head'), close = icon('close', 'Close');
+  close.onclick = shut;
+  head.append(el('h2', '', title(r)), close);
+
+  const body = el('div', 'scroll'), sections = el('div', 'sections'), y = why(r);
+  body.append(tagList(r));
+  if (y) body.append(y);
+  for (const [label, text] of [['Transcript', r.transcript], ['On-screen text', r.ocr_text], ['Caption', r.caption]]) {
+    const s = el('details');
+    s.append(el('summary', '', label), el('div', 'text', text || 'None'));
+    sections.append(s);
+  }
+  body.append(sections);
+
+  const foot = el('div', 'foot'), tools = el('div', 'row');
+  const flag = icon('flag', r.flag ? 'Edit report' : 'Report or edit tags', r.flag ? 'set' : ''), trash = icon('trash', 'Delete post', 'danger');
+  const collect = icon('collect', 'Add to collection', collectionsOf(r).length ? 'set' : '');
+  let panel = null, owner = null;
+  const hide = () => { if (panel) panel.remove(); if (owner) owner.setAttribute('aria-expanded', false); panel = owner = null; };
+  const show = (btn, make) => {
+    const was = owner;
+    hide();
+    if (was === btn) return;
+    panel = make(); owner = btn;
+    btn.setAttribute('aria-expanded', true);
+    foot.prepend(panel);
+  };
+  flag.onclick = () => show(flag, () => reportPanel(r, () => {
+    hide();
+    body.firstChild.replaceWith(tagList(r));
+    flag.classList.toggle('set', !!r.flag);
+    collect.classList.toggle('set', !!collectionsOf(r).length);
+  }));
+  trash.onclick = () => show(trash, () => deletePanel(r, hide));
+  collect.onclick = () => show(collect, () => collectPanel(r, () => {
+    body.firstChild.replaceWith(tagList(r));
+    collect.classList.toggle('set', !!collectionsOf(r).length);
+  }, hide));
+  for (const b of [collect, flag, trash]) b.setAttribute('aria-expanded', false);
+  tools.append(collect, flag, trash);
+  foot.append(tools);
+  right.append(head, body, foot);
+  d.append(left, right);
+  $('dlg').onkeydown = e => {
+    if (e.metaKey || e.altKey || e.target.closest('input,textarea,video') || d.querySelector('.panel')) return;
+    if (vimOn() && e.ctrlKey && /^[du]$/.test(e.key)) { e.preventDefault(); body.scrollBy(0, body.clientHeight / (e.key === 'd' ? 2 : -2)); return; }
+    if (e.ctrlKey) return;
+    if (vimOn() && e.key === 'q') { e.preventDefault(); shut(); return; }
+    const vimKey = vimOn() && {h: 'ArrowLeft', l: 'ArrowRight', k: 'ArrowUp', j: 'ArrowDown'}[e.key], key = vimKey || e.key;
+    const n = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1}[key], side = /Left|Right/.test(key);
+    if (!n || (!side && !vimKey && e.target.closest('.scroll'))) return;
+    e.preventDefault();
+    if (side && d.slide) d.slide(n); else step(r, n);
+  };
+  $('detail').replaceChildren(d);
+  if (!$('dlg').open) $('dlg').showModal();
+  d.querySelector('.slides').scrollLeft = 0;
+  close.focus();
+}
+
+function showCollection() {
+  $('coll').querySelector('h1').textContent = collection ? collection.title : 'This collection no longer exists';
+  $('coll').querySelector('p').textContent = !collection ? 'It may have been deleted.' : current.length ? plural(current.length) : 'Nothing here yet. Open a post and choose Add to collection.';
+  $('dropColl').hidden = !collection;
+  if (collection) document.title = collection.title + ' | savedddd';
+  $('coll').hidden = false;
+}
+
+function drawFilters() {
+  const lit = f => f.type === 'topic' && !$('topics').hidden && [...$('topics').children].some(b => same(b.textContent, f.value));
+  $('active').replaceChildren(...filters.filter(f => !lit(f)).map(f => {
+    const b = el('button', 'chip on', (f.type === 'owner' ? '@' : '') + f.value), x = svg('M2 2l8 8M10 2l-8 8', '0 0 12 12');
+    x.classList.add('x');
+    b.append(x);
+    b.setAttribute('aria-label', 'Remove filter ' + f.value);
+    b.onclick = () => toggle(f.type, f.value);
+    return b;
+  }));
+}
+
+function render() {
+  current = results();
+  drawSorts();
+  if (collectionId) showCollection();
+  $('grid').replaceChildren(...current.slice(0, shown).map(card));
+  drawFilters();
+  for (const b of $('topics').children)
+    b.setAttribute('aria-pressed', filters.some(f => f.type === 'topic' && same(f.value, b.textContent)));
+  const n = current.length;
+  $('status').textContent = note || (tagQuery() == null && !words().length && !filters.length ? '' : n ? plural(n) : 'Nothing saved matches that. Try fewer words or remove a filter.');
+}
+
+function query() {
+  clearTimeout(timer);
+  const id = ++seq;
+  shown = PAGE; note = '';
+  toResults();
+  if (!words().length) rankSort = 'match';
+  if ($('mode').value !== 'smart' || !words().length) { order = null; render(); return; }
+  $('status').textContent = 'Searching';
+  timer = setTimeout(async () => {
+    try {
+      const res = await fetch('/api/search?q=' + encodeURIComponent($('q').value));
+      if (!res.ok) throw new Error();
+      const codes = await res.json();
+      if (id !== seq) return;
+      order = codes;
+    } catch {
+      if (id !== seq) return;
+      order = []; note = 'Search failed. Is the server running?';
+    }
+    render();
+  }, 250);
+}
+
+async function load() {
+  try {
+    const res = await fetch('/api/reels');
+    if (!res.ok) throw new Error();
+    const d = await res.json();
+    $('notice').textContent = d.notice || '';
+    const key = l => l.map(r => r.shortcode + r.tagged_at + r.topics + r.keywords + (r.flag ? r.flag.note : '')).join();
+    const list = d.collections || [];
+    if (reels.length && key(d.reels) === key(reels) && JSON.stringify(list) === JSON.stringify(collections)) return;
+    reels = d.reels; collections = list;
+    collection = collections.find(c => c.key === collectionId) || null;
+    topics();
+    if ($('dlg').open) stale = true; else render();
+  } catch { if (!reels.length) $('status').textContent = 'Could not load the library. Is the server running?'; }
+}
+
+function showTopics(on) {
+  $('topics').hidden = !on;
+  $('toggle').setAttribute('aria-expanded', on);
+  localStorage.topics = on ? '1' : '';
+  drawFilters();
+}
+showTopics(localStorage.topics === '1');
+$('toggle').onclick = () => {
+  const below = [$('active'), $('status'), $('notice'), document.querySelector('main')], was = below.map(e => e.getBoundingClientRect().top);
+  showTopics($('topics').hidden);
+  if (calm()) return;
+  below.forEach((e, i) => {
+    const by = was[i] - e.getBoundingClientRect().top;
+    if (by) e.animate([{translate: `0 ${by}px`}, {translate: '0 0'}], {duration: 240, easing: 'cubic-bezier(.16,1,.3,1)'});
+  });
+};
+$('q').oninput = query;
+$('mode').onchange = query;
+$('dlg').onclick = e => { if (e.target === $('dlg')) shut(); };
+$('dlg').onclose = () => {
+  $('dlg').classList.remove('closing');
+  $('detail').replaceChildren();
+  if (stale) { stale = false; render(); }
+  if (!back) return;
+  const i = current.findIndex(r => r.shortcode === back);
+  while (shown <= i) more();
+  if (i >= 0) focusCard(i);
+  back = null;
+};
+function more() {
+  $('grid').append(...current.slice(shown, shown + PAGE).map(card));
+  shown += PAGE;
+}
+
+function focusCard(i) {
+  const c = $('grid').children[i];
+  if (!c) return;
+  c.querySelector('.title').focus({preventScroll: true});
+  c.scrollIntoView({block: 'center'});
+}
+
+const vimOn = () => localStorage.vim === '1';
+let typed = '';
+
+// Vim motions for the gallery: hjkl, gg, G, half pages. Returns true when it used the key.
+function vim(e) {
+  if (!vimOn() || e.altKey || e.metaKey || e.key === 'Shift' || e.key === 'Control') return false;
+  const q = $('q');
+  if (e.target === q && e.key === 'Escape') { q.blur(); return true; }
+  if (e.target.closest('input,select,textarea')) return false;
+  const was = typed, k = (e.ctrlKey ? '^' : '') + e.key;
+  typed = '';
+  if (k === 'g' && was !== 'g') { typed = 'g'; return true; }
+  if (k === 'i' && !collectionId) { q.focus(); return true; }
+  if (!['h', 'j', 'k', 'l', 'g', 'G', 'o', '^d', '^u'].includes(k)) return false;
+  const end = current.length - 1, cards = [...$('grid').children];
+  if (end < 0) return true;
+  const i = cards.indexOf(e.target.closest('.card')), cols = getComputedStyle($('grid')).gridTemplateColumns.split(' ').length;
+  let to;
+  if (k === 'g' || k === 'G') to = k === 'g' ? 0 : end;
+  else if (i < 0) to = Math.max(0, cards.findIndex(c => c.getBoundingClientRect().top > 80));
+  else if (k === 'o') { cards[i].querySelector('.title').click(); return true; }
+  else if (k === 'h' || k === 'l') to = i + (k === 'h' ? -1 : 1);
+  else {
+    const row = Math.floor(i / cols), rows = k.length > 1 ? 2 : 1;
+    const next = Math.max(0, Math.min(Math.floor(end / cols), row + (k === 'j' || k === '^d' ? rows : -rows)));
+    to = next * cols + i % cols;
+  }
+  to = Math.max(0, Math.min(end, to));
+  while (shown <= to) more();
+  focusCard(to);
+  return true;
+}
+
+if (!vimOn()) $('q').focus();
+
+document.addEventListener('keydown', e => {
+  if (!$('dlg').open && !$('menu').matches(':popover-open') && !infoOnly && vim(e)) { e.preventDefault(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || $('menu').matches(':popover-open') || infoOnly) return;
+  const q = $('q');
+  if (e.key === '/' && !e.target.closest('input,select,textarea') && !collectionId) { e.preventDefault(); q.focus(); q.select(); return; }
+  if (e.key === '?' && !e.target.closest('input,select,textarea')) { location.href = '/keys'; return; }
+  if (e.target === q) {
+    if (e.key === 'Escape') { e.preventDefault(); if (q.value) { q.value = ''; query(); } else q.blur(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); focusCard(0); }
+    return;
+  }
+  if (e.target.closest('select') || !/^Arrow/.test(e.key)) return;
+  const cards = [...$('grid').children], i = cards.indexOf(e.target.closest('.card'));
+  if (i < 0) {
+    if (!/Left|Right/.test(e.key)) return;
+    e.preventDefault();
+    focusCard(cards.findIndex(c => c.getBoundingClientRect().top > 80));
+    return;
+  }
+  e.preventDefault();
+  const cols = getComputedStyle($('grid')).gridTemplateColumns.split(' ').length;
+  const to = i + {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols}[e.key];
+  if (to < 0) { if (e.key === 'ArrowUp' && !collectionId) q.focus(); return; }
+  focusCard(to);
+});
+
+for (const b of document.querySelectorAll('#sorts button')) b.onclick = () => {
+  if (ranked()) rankSort = b.dataset.sort; else localStorage.sort = b.dataset.sort;
+  shown = PAGE;
+  $('menu').hidePopover();
+  render();
+  toResults();
+};
+
+function drawTheme() {
+  const label = `Switch to ${localStorage.theme === 'light' ? 'dark' : 'light'} theme`;
+  $('theme').title = label; $('theme').setAttribute('aria-label', label);
+}
+$('theme').onclick = () => {
+  const swap = () => {
+    localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light';
+    root.dataset.theme = localStorage.theme;
+    drawTheme();
+  };
+  if (document.startViewTransition && !root.classList.contains('keys')) document.startViewTransition(swap); else swap();
+};
+drawTheme();
+
+function infoPage(name) {
+  document.body.classList.add('stats');
+  document.title = name + ' | savedddd';
+  const close = icon('close', 'Close'), home = () => { location.href = '/'; }, box = $('stats');
+  close.id = 'menuBtn'; close.onclick = home;
+  $('menuBtn').replaceWith(close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') home(); });
+  box.firstElementChild.textContent = name;
+  box.hidden = false;
+  return box;
+}
+
+const CONTROLS = {
+  'Keyboard controls': [
+    ['Anywhere in the library', [['Jump to search', '/'], ['Show this page', '?']]],
+    ['In the search box', [['Move into the posts', '↓'], ['Clear the search', 'Esc']]],
+    ['Browsing posts', [['Move between posts', '←', '→', '↑', '↓'], ['Open a post', 'Enter']]],
+    ['In an open post', [['Previous or next post', '↑', '↓'], ['Previous or next slide, or post if there is only one', '←', '→'], ['Close', 'Esc']]]
+  ],
+  'Vim motions': [
+    ['Anywhere in the library', [['Jump to search', 'i', '/'], ['Show this page', '?']]],
+    ['In the search box', [['Back to the posts, keeping the search', 'Esc']]],
+    ['Browsing posts', [['Left, down, up, right', 'h', 'j', 'k', 'l'], ['First or last post', 'gg', 'G'], ['Half a page down or up', 'Ctrl d', 'Ctrl u'], ['Open a post', 'o', 'Enter']]],
+    ['In an open post', [['Next or previous post', 'j', 'k'], ['Previous or next slide, or post if there is only one', 'h', 'l'], ['Scroll the text down or up', 'Ctrl d', 'Ctrl u'], ['Close', 'q', 'Esc']]]
+  ]
+};
+
+function showKeys() {
+  const box = infoPage('Controls'), list = el('div');
+  const draw = name => {
+    localStorage.vim = name === 'Vim motions' ? '1' : '';
+    list.replaceChildren(...CONTROLS[name].flatMap(([title, rows]) => {
+      const dl = el('dl');
+      for (const [what, ...keys] of rows) {
+        const d = el('div'), dd = el('dd');
+        dd.append(...keys.map(k => el('kbd', '', k)));
+        d.append(el('dt', '', what), dd);
+        dl.append(d);
+      }
+      return [el('h2', '', title), dl];
+    }));
+  };
+  box.append(choose('Controls to use', Object.keys(CONTROLS), vimOn() ? 'Vim motions' : 'Keyboard controls', draw), list);
+}
+
+function facts(name, rows) {
+  const dl = el('dl');
+  for (const [k, v] of rows) {
+    const d = el('div'), dd = el('dd');
+    dd.append(...[v].flat());
+    d.append(el('dt', '', k), dd);
+    dl.append(d);
+  }
+  return [el('h2', '', name), dl];
+}
+
+async function showCollections() {
+  const box = infoPage('Collections'), list = el('ul', 'folders'), empty = el('p', '', 'None yet. Create one here, use Add to collection on a post, or ask your AI to make one.');
+  const by = new Map();
+  const draw = () => {
+    empty.hidden = !!collections.length;
+    list.replaceChildren(...collections.map(c => {
+      const found = c.codes.map(x => by.get(x)).filter(Boolean), li = el('li'), a = el('a', 'folder'), covers = el('span', 'covers'), text = el('span');
+      a.href = '/c/' + c.key;
+      for (let i = 0; i < 3; i++) {
+        const path = found[i] && found[i].thumb_path, pic = el(path ? 'img' : 'span');
+        if (path) { pic.alt = ''; pic.loading = 'lazy'; pic.src = src(path); }
+        covers.append(pic);
+      }
+      text.append(el('b', '', c.title), plural(found.length));
+      a.append(covers, text);
+      li.append(a);
+      return li;
+    }));
+  };
+  const [form, err] = nameForm(async name => {
+    if (collections.some(c => same(c.title, name))) return 'You already have a collection with that name.';
+    setCollections((await post('collection', {title: name})).collections);
+    draw();
+  }, 'Create');
+  form.classList.add('new');
+  try {
+    const res = await fetch('/api/reels');
+    if (!res.ok) throw new Error();
+    const d = await res.json();
+    for (const r of d.reels) by.set(r.shortcode, r);
+    collections = d.collections;
+    draw();
+    box.append(form, err, empty, list);
+  } catch { box.append(el('p', '', 'Could not load your collections. Is the server running?')); }
+}
+
+async function showStats() {
+  const box = infoPage('Statistics');
+  const link = (text, href, cls = 'pill') => { const a = el('a', cls, text); a.href = href; return a; };
+  try {
+    const [s, lib] = await Promise.all(['/api/stats', '/api/reels'].map(async u => { const x = await fetch(u); if (!x.ok) throw new Error(); return x.json(); }));
+    const day = t => t ? new Date(t * 1000).toLocaleDateString(undefined, {day: 'numeric', month: 'long', year: 'numeric'}) : 'Never';
+    const last = s.last_import;
+    const num = n => (n || 0).toLocaleString();
+    const top = list => { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+    const topicsTop = top(lib.reels.flatMap(r => r.topics)), creators = top(lib.reels.map(r => r.owner).filter(Boolean));
+    const group = (name, type, list, at = '') => {
+      const row = el('div', 'row');
+      row.append(...list.slice(0, 10).map(([v, n]) => { const a = link(at + v, '/?' + new URLSearchParams({[type]: v})); a.append(el('b', '', n)); return a; }));
+      return [el('h2', '', name), row];
+    };
+    box.append(
+      ...facts('Library', [['Saved posts', num(s.posts)], ['Saved in the last 30 days', num(s.month)], ['Deleted posts', num(s.deleted)], ['Media on disk', (s.bytes / 1e9).toFixed(1) + ' GB']]),
+      ...facts('Updates', [['Last added to the library', day(s.last_added)], ['Most recent save on Instagram', day(s.last_saved)], ['Last checked for new posts', day(s.last_check)]]),
+      ...facts('Last import', last ? [['Reels added', num(last.added)], ['Tokens used', num(last.tokens)], ['Average tokens per reel', num(Math.round(last.tokens / last.added))]] : [['Reels added', 'None yet']]),
+      ...group('Top topics', 'topic', topicsTop), ...group('Top creators', 'owner', creators, '@'));
+  } catch { box.append(el('p', '', 'Could not load statistics. Is the server running?')); }
+}
+
+// Hidden until asked for, so the page is safe to show someone.
+function secret(value, what) {
+  const text = el('span'), eye = button('', 'icon', () => draw(!on));
+  let on;
+  const draw = show => {
+    on = show;
+    text.textContent = on ? value : '\u2022'.repeat(8);
+    eye.title = `${on ? 'Hide' : 'Show'} ${what}`;
+    eye.setAttribute('aria-label', eye.title);
+    eye.replaceChildren(svg(ICONS[on ? 'hide' : 'show']));
+  };
+  draw(false);
+  return [text, eye];
+}
+
+function flow(rows) {
+  const list = el('ol', 'flow');
+  rows.forEach((steps, i) => {
+    const li = el('li'), row = el('div');
+    if (i) {
+      const arrows = el('div');
+      for (let n = Math.max(steps.length, rows[i - 1].length); n--;) arrows.append(svg('M6 1v21M1.5 17.5 6 22l4.5-4.5', '0 0 12 24'));
+      li.append(arrows);
+    }
+    row.append(...steps.map(([job, tool]) => { const s = el('div', 'step'); s.append(el('b', '', job), el('span', '', tool)); return s; }));
+    li.append(row);
+    list.append(li);
+  });
+  return list;
+}
+
+// Mirrors install.sh, install.ps1 and pyproject.toml. Change them together.
+// Each step: name, what it sets up, and its commands. "script" marks the ones the install script does.
+const PACKAGES = ['Python packages, about 2 GB', [
+  ['yt-dlp', 'Downloads reels'],
+  ['gallery-dl', 'Downloads posts and carousels'],
+  ['imageio-ffmpeg, av', 'Bundled ffmpeg. Gets audio and frames'],
+  ['faster-whisper', 'Transcribes speech'],
+  ['RapidOCR', 'Reads on-screen text'],
+  ['sentence-transformers', 'Indexes posts by meaning'],
+  ['sqlite-vec', 'Stores that index'],
+  ['PyTorch, ONNX Runtime', 'Run the models']], ['uv sync --locked --managed-python'], 'script'];
+const MODELS = ['Models, about 7 GB', [
+  ['Whisper large-v3', 'Speech, 2.9 GB'],
+  ['bge-m3', 'Search by meaning, 4.3 GB'],
+  ['PP-OCRv6', 'On-screen text, 0.1 GB']], ['uv run savedddd models'], 'script'];
+const uv = command => ['uv', [['uv', 'Installs Python and the Python packages']], [command], 'script'];
+const claudeCode = command => ['Claude Code', [['Claude Code', 'Reads Google Drive, writes summaries and tags']], [command], 'script'];
+const signIns = firefox => [
+  ['Sign in to Claude', 'Use your Claude account. If the command is not found, open a new terminal first.', ['claude auth login']],
+  ['Google Drive', 'Connect it at claude.ai/settings/connectors, with the same Claude account. Your daily Instagram export goes there.', []],
+  ['Firefox', firefox + ' Log in to instagram.com and stay logged in. Posts are downloaded with that login.', []],
+  ['Check', 'Everything under \u201cNeeded\u201d should say ok. Each line that does not says how to fix it.', ['uv run savedddd doctor']]
+];
+const UNIX = [uv('curl -LsSf https://astral.sh/uv/install.sh | sh'), claudeCode('curl -fsSL https://claude.ai/install.sh | bash'), PACKAGES, MODELS];
+const PLATFORMS = {
+  Mac: {
+    needs: 'Needs Apple silicon and macOS 15 or newer. Keep the project folder out of Documents, Desktop and Downloads: macOS stops the daily update from reading them.',
+    script: 'bash install.sh',
+    steps: [...UNIX, ...signIns('Get it from mozilla.org/firefox.')]
+  },
+  Windows: {
+    needs: 'Needs Windows 10 or 11 on a 64-bit Intel or AMD computer. Run these in PowerShell.',
+    script: 'powershell -ExecutionPolicy Bypass -File install.ps1',
+    steps: [
+      uv('powershell -ExecutionPolicy Bypass -c "irm https://astral.sh/uv/install.ps1 | iex"'),
+      claudeCode('powershell -ExecutionPolicy Bypass -c "irm https://claude.ai/install.ps1 | iex"'),
+      ['Visual C++ Runtime', [['Visual C++ Runtime', 'Runs the models. Most computers have it']], ['winget install Microsoft.VCRedist.2015+.x64'], 'script'],
+      PACKAGES, MODELS, ...signIns('Get it from mozilla.org/firefox, not the Microsoft Store.')]
+  },
+  Linux: {
+    needs: 'Needs a 64-bit Intel, AMD or ARM computer. Works on any distribution.',
+    script: 'bash install.sh',
+    steps: [...UNIX,
+      ['bubblewrap, optional', [['bubblewrap', "Sandbox for the MCP's run tool"]], ['Ubuntu or Debian: sudo apt update && sudo apt install bubblewrap', 'Fedora: sudo dnf install bubblewrap', 'Arch: sudo pacman -S bubblewrap', 'openSUSE: sudo zypper install bubblewrap'], 'script'],
+      ...signIns('Get it from your app store or mozilla.org/firefox.')]
+  }
+};
+
+const TOOLS = [
+  ['search', 'Finds posts by meaning or exact words. You can narrow it by topic, creator, collection or the date you saved them. Weak matches are left out, and it shows up to 50 at a time.',
+    ['What have I saved about home networking?', 'Show me Claude Code posts I saved since November.']],
+  ['read', 'Opens posts in full: the link, dates, caption, what was said and what was on screen. It reads up to 5 at a time, and says so if a very long text is cut.',
+    ['Which five tools does that post name?', 'Give me the steps from that pasta reel.']],
+  ['collection', 'Groups the posts it picked into a collection and gives you the link. It also appears on your Collections page.',
+    ['Put my best system design posts in one collection.']],
+  ['tags', 'Changes your topics and keywords, on saved posts and new ones. It can list, rename, merge, add, remove or block a tag. Your choices are remembered.',
+    ['Use Homelab instead of Home Lab.', 'Merge Meal Prep into Recipes.', 'Never use the tag Motivation again.']],
+  ['run', 'Counts and compares across your whole library with a small script. It has no internet and no access to your files.',
+    ['Which three creators have I saved the most from?', 'How many posts did I save each month?']]
+];
+
+// Two or more choices side by side, as on the Controls page. draw() shows the chosen one.
+function choose(label, names, chosen, draw) {
+  const pick = el('div', 'switch');
+  const set = name => { for (const b of pick.children) b.setAttribute('aria-pressed', b.textContent === name); draw(name); };
+  pick.setAttribute('role', 'group');
+  pick.setAttribute('aria-label', label);
+  pick.append(...names.map(name => button(name, '', () => set(name))));
+  set(chosen);
+  return pick;
+}
+
+const para = text => el('p', 'note', text);
+
+function dependencies(system) {
+  const box = el('div', 'steps');
+  const draw = name => {
+    const {needs, script, steps} = PLATFORMS[name];
+    box.replaceChildren(
+      para(needs), el('h3', '', 'The quick way'), el('code', 'cmd', script),
+      para(`Run it in the project folder. It does steps 1 to ${steps.filter(s => s[3]).length} for you.`),
+      ...steps.flatMap(([title, about, commands], i) => {
+        const lines = commands.flatMap(c => {
+          const [, label, command] = c.match(/^([\w ]+): (.+)$/) || [null, null, c];
+          return [...(label ? [el('p', 'note sys', label)] : []), el('code', 'cmd', command)];
+        });
+        if (typeof about === 'string') return [el('h3', '', `${i + 1}. ${title}`), para(about), ...lines];
+        const [, list] = facts('', about);
+        list.classList.add('uses');
+        return [el('h3', '', `${i + 1}. ${title}`), ...lines, list];
+      }));
+  };
+  return [el('h2', '', 'Dependencies'), choose('Your system', Object.keys(PLATFORMS), system === 'macOS' ? 'Mac' : system, draw), box];
+}
+
+function pipeline(models) {
+  const box = el('details'), head = el('summary');
+  head.append(el('h2', '', 'Pipeline'));
+  box.open = localStorage.pipeline !== 'closed';
+  box.ontoggle = () => { localStorage.pipeline = box.open ? '' : 'closed'; };
+  box.append(head, flow([
+    [['Instagram export', 'Sent to Google Drive']],
+    [['Find new posts', 'Google Drive connector']],
+    [['Download reels', 'yt-dlp'], ['Download posts', 'gallery-dl']],
+    [['Extract audio and frames', 'ffmpeg']],
+    [['Transcribe speech', 'Whisper ' + models.speech], ['Read on-screen text', 'RapidOCR']],
+    [['Index by meaning', models.meaning]],
+    [['Summarise and tag', models.tags]],
+    [['Library', 'This site and the MCP server']]
+  ]));
+  return box;
+}
+
+async function config() {
+  const res = await fetch('/api/config');
+  if (!res.ok) throw new Error();
+  return res.json();
+}
+
+async function showConfig() {
+  const box = infoPage('Config');
+  try {
+    const {source, models, system} = await config(), saved = source.type === 'saved';
+    box.append(
+      ...facts('Source', [['Import from', saved ? 'Saved posts' : 'Direct messages'],
+        saved ? ['Collection', source.name || 'All saved posts'] : ['Account tracked', source.name ? secret((/\s/.test(source.name) ? '' : '@') + source.name, 'account') : 'Not set']]),
+      ...dependencies(system), pipeline(models));
+  } catch { box.append(el('p', '', 'Could not load the config. Is the server running?')); }
+}
+
+async function showMcp() {
+  const box = infoPage('MCP'), list = el('ul', 'tools');
+  const port = location.port || '80', local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  try {
+    const {run, system} = await config();
+    list.append(...TOOLS.map(([name, what, asks]) => {
+      const li = el('li');
+      li.append(el('b', '', name), el('p', '', what), el('p', 'ask', 'Try: ' + asks.map(a => `\u201c${a}\u201d`).join(' or ')));
+      if (name === 'run') li.append(el('p', 'ask', run ? 'Works on this computer only.' : system === 'Linux' ? 'Not available yet: install bubblewrap, then restart the website.' : `Not available on ${system}. It needs Linux.`));
+      return li;
+    }));
+    box.append(
+      para('Lets your AI look through this library. Connect it once, then ask in your own words and it picks the right tool. If it does not look here, start with \u201cCheck my saved posts\u201d. It can make collections and change tags, but it cannot delete posts. This website has to be running.'),
+      el('h2', '', 'Connect your AI'),
+      el('h3', '', 'Claude Code and Claude Desktop'), el('code', 'cmd', 'uv run savedddd connect'), para('Run it in the project folder, then restart Claude.'),
+      el('h3', '', 'Another AI app on this computer'), el('code', 'cmd', `http://127.0.0.1:${port}/mcp/full`), para('Add this address as an MCP server. If the app asks for a command instead, use:'),
+      el('code', 'cmd', 'uv run --directory /path/to/project savedddd mcp'),
+      el('h3', '', 'An AI app on another device'), el('code', 'cmd', `http://${local ? 'YOUR-COMPUTER' : location.hostname}:${port}/mcp`), para('Has every tool except run. Open the website to your network first with: uv run savedddd schedule --lan'),
+      el('h2', '', 'What it can do'), list);
+  } catch { box.append(el('p', '', 'Could not load this page. Is the server running?')); }
+}
+
+// Asks once before deleting. The posts stay in the library.
+$('dropColl').onclick = async () => {
+  const b = $('dropColl');
+  if (!b.classList.contains('destroy')) { b.classList.add('destroy'); b.textContent = 'Delete it? Its posts stay in your library'; return; }
+  b.disabled = true;
+  try { await post('collection/delete', {key: collectionId}); location.href = '/collections'; }
+  catch { b.disabled = false; b.textContent = 'Not deleted. Try again'; }
+};
+$('dropColl').onblur = () => { $('dropColl').classList.remove('destroy'); $('dropColl').textContent = 'Delete collection'; };
+
+new IntersectionObserver(es => {
+  if (es[0].isIntersecting && shown < current.length) more();
+}, {rootMargin: '600px'}).observe($('more'));
+async function start() {
+  if (statsPage) return showStats();
+  if (keysPage) return showKeys();
+  if (configPage) return showConfig();
+  if (mcpPage) return showMcp();
+  if (collectionsPage) return showCollections();
+  if (collectionId) document.body.classList.add('collection');
+  load();
+  setInterval(load, 60000);
+}
+start();
+</script>
+</body>
+</html>

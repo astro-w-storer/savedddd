@@ -1,0 +1,9 @@
+.lavish/
+.pytest_cache/
+.venv/
+__pycache__/
+config.toml
+data/
+private/
+systemd/
+your_instagram_activity/
