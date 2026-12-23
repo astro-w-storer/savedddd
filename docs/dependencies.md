@@ -78,7 +78,7 @@ Claude's share stays small because:
 | [Python](https://www.python.org) 3.12 to 3.14 | Runs savedddd | Installer | PSF |
 | [Claude Code](https://code.claude.com) | Writes summaries and tags, and reads Google Drive | Installer | Anthropic's terms |
 | Visual C++ Runtime | Runs the models. Windows only, and most computers have it | Installer | Microsoft's terms |
-| [bubblewrap](https://github.com/containers/bubblewrap) | Sandbox for the `run` tool. Linux only, optional | Installer | LGPL 2.1 or later |
+| [bubblewrap](https://github.com/containers/bubblewrap) | Sandbox for the `run` tool. Linux only, optional | Installer | LGPL 2.0 or later |
 
 ### Python packages
 
@@ -91,7 +91,7 @@ About 2 GB. These are the ones savedddd uses directly. They bring in about 60 mo
 | [av](https://github.com/PyAV-Org/PyAV) | Reads how long a video is | BSD 3-Clause. Its download includes GPL parts, x264 and x265 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Runs Whisper | MIT |
 | [rapidocr](https://github.com/RapidAI/RapidOCR) | Runs PP-OCRv6 | Apache 2.0 |
-| [sentence-transformers](https://github.com/UKPLab/sentence-transformers) | Runs bge-m3 | Apache 2.0 |
+| [sentence-transformers](https://github.com/huggingface/sentence-transformers) | Runs bge-m3 | Apache 2.0 |
 | [sqlite-vec](https://github.com/asg017/sqlite-vec) | Stores and searches the index | MIT or Apache 2.0 |
 | [torch](https://pytorch.org) | Runs bge-m3. The processor version, so no graphics card is needed | BSD 3-Clause and others |
 | [onnxruntime](https://onnxruntime.ai) | Runs PP-OCRv6 | MIT |
