@@ -12,8 +12,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import ai, config, manage, mcp, process, system
 from . import library as lib
-from .db import DATA, connect
-from .sync import load_state, notice
+from .db import DATA, ROOT, connect
+from .sync import load_state, notices
 from .topics import Tags
 
 PAGE = Path(__file__).with_name("web.html")
@@ -77,7 +77,6 @@ def size_of(paths: list[Path]) -> int:
 
 
 def _remove(path: Path) -> None:
-    """Windows will not delete a video that is still playing, so wait for it to stop."""
     for left in reversed(range(10)):
         try:
             return shutil.rmtree(path) if path.is_dir() else path.unlink()
@@ -127,7 +126,7 @@ def library() -> dict:
         item["posted_at"] = lib.posted_at(r)
         item["flag"] = review.get(r["shortcode"])
         reels.append(item)
-    return {"total": total, "reels": reels, "collections": lib.collections(), "notice": notice()}
+    return {"total": total, "reels": reels, "collections": lib.collections(), "notice": notices()}
 
 
 def stats() -> dict:
@@ -145,7 +144,6 @@ def stats() -> dict:
 
 
 def progress() -> dict:
-    """How far the library has got. The website asks every few seconds while posts are being added."""
     con = connect()
     try:
         row = con.execute("""SELECT count(*) AS found, count(CASE WHEN status='fetched' THEN 1 END) AS downloaded,
@@ -153,14 +151,14 @@ def progress() -> dict:
         skipped = con.execute("SELECT count(*) FROM reels WHERE status IN ('dead', 'gave_up')").fetchone()[0]
     finally:
         con.close()
-    return {**dict(row), "skipped": skipped, "running": system.updating(DATA), "daily": manage.daily_time(),
+    return {**dict(row), "skipped": skipped, "running": system.updating(DATA), "daily": manage.daily_time(), "posts": config.posts(),
             "last_check": load_state().get("last_run")}
 
 
 def setup() -> dict:
     return {"source": config.source(),
             "models": {"speech": process.WHISPER_MODEL, "meaning": process.EMBED_MODEL.split("/")[-1], "tags": ai.NAME},
-            "system": system.NAME, "daily": manage.daily_time(),
+            "system": system.NAME, "daily": manage.daily_time(), "wake": manage.wake_time(),
             "run": len(mcp.MODES["/mcp/full"]) > len(mcp.MODES["/mcp"])}
 
 
@@ -204,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         url = urlsplit(self.path)
         try:
-            if url.path == "/" or url.path in ("/collections", "/stats", "/config", "/mcp-guide", "/keys") or re.fullmatch(r"/c/[0-9a-f]+", url.path):
+            if url.path == "/" or url.path in ("/collections", "/stats", "/config", "/mcp-guide", "/keys", "/about") or re.fullmatch(r"/c/[0-9a-f]+", url.path):
                 self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             elif url.path == "/api/reels":
                 self._json(library())
@@ -216,9 +214,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/stats":
                 self._json(stats())
             elif url.path == "/api/progress":
-                self._json(progress())
+                self._json({**progress(), **self._folder()})
             elif url.path == "/api/config":
-                self._json(setup())
+                self._json({**setup(), **self._folder()})
             elif url.path == "/api/size":
                 self._json(size_of(post_paths(parse_qs(url.query).get("code", [""])[0])))
             elif re.fullmatch(r"/fonts/[a-z-]+\.woff2", url.path) and (FONTS / url.path[7:]).is_file():
@@ -252,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if self.path == "/api/daily-time":
                 problem = manage.move_daily(str(body["time"]))
-                self._json({"problem": problem, "daily": manage.daily_time()})
+                self._json({"problem": problem, "daily": manage.daily_time(), "wake": manage.wake_time()})
                 return
             code = str(body["shortcode"])
             if self.path == "/api/post-collections":
@@ -274,6 +272,11 @@ class Handler(BaseHTTPRequestHandler):
         except (Exception, SystemExit) as e:
             print(f"[web] {self.path} failed: {e}", flush=True)
             self._send(500, b"failed", "text/plain")
+
+    def _folder(self) -> dict:
+        if not ipaddress.ip_address(self.client_address[0]).is_loopback:
+            return {}
+        return {"folder": f"~/{ROOT.relative_to(Path.home()).as_posix()}" if ROOT.is_relative_to(Path.home()) else str(ROOT)}
 
     def _mcp(self, body) -> None:
         if self.path != "/mcp" and not ipaddress.ip_address(self.client_address[0]).is_loopback:
@@ -324,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port: int = 8420, host: str = "127.0.0.1") -> None:
     from .process import embed
-    ThreadingHTTPServer.allow_reuse_address = not system.WINDOWS  # on Windows this would let two websites share the port
+    ThreadingHTTPServer.allow_reuse_address = not system.WINDOWS
     server = ThreadingHTTPServer((host, port), Handler)
     print(f"http://{host}:{port}", flush=True)
 

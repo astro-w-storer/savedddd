@@ -13,7 +13,17 @@ Do this once, when Instagram emails you the full export.
 
    `uv run savedddd run`
 
-Keep the computer on. It is safe to stop with Ctrl+C: run the same command to carry on. The daily update waits while this runs.
+**In the background or in a window?** This follows the answer from setup. `background` in `config.toml` is `true` or `false`. If it is missing, an AI agent should ask first: it can take a day or more, and keeps the computer awake until it is done. Save the answer with `uv run savedddd setup --background yes` or `no`.
+
+| | In the background | In a window |
+|---|---|---|
+| Closing the window | Carries on | Stops |
+| Restarting the computer | Carries on once they sign in | Stops |
+| Going to sleep | Kept awake, with the lid open | Can sleep on Mac and Linux |
+| If Instagram asks for a break | Tries again after 2 hours, and stops after 3 tries that get nowhere | Stops |
+| To stop it | `uv run savedddd run --stop` | Ctrl+C |
+
+Keep the computer on, and a laptop plugged in with the lid open. Finished posts are always kept: run the same command to carry on. If you have daily updates, they wait while this runs and pick up anything left over. If you do not, run it again if any are left. The website shows how many are left.
 
 ## What to expect
 
@@ -54,6 +64,6 @@ Your rules are stored in your library, on your computer. You can also edit one p
 |---|---|
 | Nothing to import | The message says what it found. It lists the names or collections you can choose from |
 | Another update is running | Wait for it to finish. Only one can run at a time |
-| Stopping: 3 consecutive errors | Instagram is asking for a break, or the network is down. Wait a few hours, run it again |
+| Stopping: 3 consecutive errors | Instagram is asking for a break, or the network is down. Wait a few hours, run it again. In the background it does this by itself |
 | Posts are private or no longer on Instagram | Nothing. savedddd can only save posts that anyone can see without logging in |
 | Batch failed | The AI tool hit its limit or is signed out. Run it again later |

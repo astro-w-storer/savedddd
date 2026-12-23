@@ -61,6 +61,7 @@ a.chip:hover{background:var(--btn2)}
 #topics[hidden],#active:empty,#status:empty,#notice:empty{display:none}
 #active{justify-content:center}
 #status{color:var(--mute);font-size:15px;text-align:center}
+#status:has(.alert){width:min(560px,100%);font-size:16px}
 #adding{width:min(420px,100%);color:var(--mute);font-size:15px;text-align:center}
 #adding[hidden],#splash[hidden]{display:none}
 .empty>.search,.empty>.browse>:not(#notice){display:none}
@@ -78,12 +79,25 @@ a.chip:hover{background:var(--btn2)}
 progress::-webkit-progress-bar{background:var(--btn)}
 progress::-webkit-progress-value{background:var(--acc);border-radius:99px;transition:width .4s}
 progress::-moz-progress-bar{background:var(--acc);border-radius:99px}
-#notice{color:var(--acctext);font-size:15px;text-align:center}
+#notice{width:min(560px,100%)}
+.alert{box-sizing:border-box;padding:28px 32px;background:var(--card);border-radius:28px;box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acctext);text-align:left}
+#stats .alert{margin-top:32px}
+.alert.alert>*{margin:0}
+.alert.alert>*+*{margin-top:14px}
+.alert h2{display:flex;align-items:center;gap:12px;font-size:20px;line-height:1.3}
+#stats .alert h2{margin:0}
+.alert h2 svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--acc);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.alert p code{display:inline-block;padding:2px 8px;border-radius:8px;background:var(--field);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0;user-select:all;overflow-wrap:anywhere}
+.alert .cmd{color:var(--ink)}
+.askai{margin:0 0 20px}
+.askai div{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:32px;margin-bottom:6px;color:var(--mute);font-size:15px}
+.askai button{flex:none;min-height:32px;padding:0 14px;font-size:14px;color:var(--ink)}
+.askai .cmd{margin:0;font:15px/1.5 "DM Sans",system-ui,sans-serif;color:var(--prose)}
+#splash .askai .cmd,#splash .askai:last-child{margin-bottom:0}
 
 main{max-width:1840px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 120px}
 #grid{display:grid;gap:60px 36px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .card{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:18px}
-/* The hover surface sits 12px outside the picture, so its radius is the picture's plus 12. */
 .card::before{content:"";z-index:-1;position:absolute;inset:-12px;border-radius:calc(var(--r) + 12px);background:var(--card);opacity:0;transition:opacity .2s ease}
 .card:hover::before,.card:focus-within::before{opacity:1}
 .card>img,.card>.noimg{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--btn);border-radius:var(--r);outline:1px solid var(--hair);outline-offset:-1px}
@@ -94,7 +108,6 @@ main{max-width:1840px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 120px}
 .title:focus-visible::after{outline:2px solid var(--acc);outline-offset:-2px}
 .info .chip{position:relative;z-index:2}
 
-/* Sheet 36, inset 16: pictures get 20, and the 40px round buttons sit true in the corners. */
 dialog{width:fit-content;max-width:96vw;height:94vh;max-height:94vh;background:var(--sheet);color:var(--ink);border:0;border-radius:calc(var(--r) + 16px);padding:0;overflow:hidden;box-shadow:0 24px 80px var(--shadow)}
 dialog::backdrop{background:var(--scrim)}
 #detail{height:100%}
@@ -143,7 +156,6 @@ summary:hover{color:var(--bright)}
 #tools{position:fixed;top:24px;right:24px;z-index:6;display:flex;gap:8px}
 #theme svg+svg,[data-theme=light] #theme svg{display:none}
 [data-theme=light] #theme svg+svg{display:block}
-/* Menu 24, inset 8: items get 16. */
 #menu{position:fixed;inset:76px 24px auto auto;margin:0;width:272px;padding:8px;background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:24px;box-shadow:0 12px 40px var(--shadow)}
 #menu button,#menu a{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0 14px;border-radius:15px;background:none;color:inherit;font-size:15px;text-align:left;text-decoration:none}
 #menu button:hover,#menu a:hover{background:var(--btn2)}
@@ -173,7 +185,6 @@ summary:hover{color:var(--bright)}
 kbd{display:grid;place-items:center;min-width:34px;height:34px;padding:0 11px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge),0 2px 0 var(--edge);font:500 15px/1 "DM Sans",system-ui,sans-serif}
 .new{margin-top:40px}
 .new input{flex:1;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
-/* Rows 28, inset 16: pictures get 12. */
 .folders{display:grid;gap:12px;margin:24px 0 0;padding:0;list-style:none}
 .folder{display:flex;align-items:center;gap:20px;min-height:108px;padding:16px 24px 16px 16px;background:var(--card);color:inherit;border-radius:28px;text-decoration:none;transition:background-color .15s ease}
 .folder:hover{background:var(--btn)}
@@ -208,9 +219,9 @@ kbd{display:grid;place-items:center;min-width:34px;height:34px;padding:0 11px;bo
 #stats summary h2{margin:0}
 #stats details .flow{margin-top:24px}
 #stats .note{margin:0 0 20px;max-width:62ch;color:var(--mute)}
+#stats .note.err{color:var(--redink)}
 #stats .note+h3{margin-top:28px}
 #stats .sys{margin:12px 0 6px;font-size:15px}
-/* Click to select the whole command. */
 .cmd{display:block;margin:0 0 8px;padding:12px 20px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);border-radius:20px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0;overflow-wrap:anywhere;user-select:all}
 .cmd+dl{margin-top:12px!important}
 #stats .timed div{align-items:center}
@@ -261,6 +272,7 @@ dialog.closing{scale:.98}
   <a href="/config">Config</a>
   <a href="/mcp-guide">MCP</a>
   <a href="/keys">Keyboard controls</a>
+  <a href="/about">About</a>
 </div>
 <section id="stats" hidden><h1></h1></section>
 <header id="coll" class="coll" hidden><h1></h1><p></p><div class="row"><a class="pill" href="/">Open full library</a><a class="pill" href="/collections">All collections</a><button id="dropColl" class="pill">Delete collection</button></div></header>
@@ -289,8 +301,8 @@ dialog.closing{scale:.98}
 const $ = id => document.getElementById(id);
 const PAGE = 60, TOP_TOPICS = 25;
 let reels = [], filters = [], order = null, shown = PAGE, seq = 0, timer, current = [], note = '', stale = false, collections = [], collection = null;
-const statsPage = location.pathname === '/stats', keysPage = location.pathname === '/keys', configPage = location.pathname === '/config', mcpPage = location.pathname === '/mcp-guide', collectionsPage = location.pathname === '/collections';
-const infoOnly = statsPage || keysPage || configPage || mcpPage || collectionsPage;
+const statsPage = location.pathname === '/stats', keysPage = location.pathname === '/keys', configPage = location.pathname === '/config', mcpPage = location.pathname === '/mcp-guide', collectionsPage = location.pathname === '/collections', aboutPage = location.pathname === '/about';
+const infoOnly = statsPage || keysPage || configPage || mcpPage || collectionsPage || aboutPage;
 let rankSort = 'match', back = null;
 const collectionId = (location.pathname.match(/^\/c\/(\w+)$/) || [])[1];
 for (const [type, value] of new URLSearchParams(location.search))
@@ -303,7 +315,6 @@ function el(tag, cls, text) {
   return e;
 }
 const src = p => '/' + p.split('/').map(encodeURIComponent).join('/');
-// Typing collection:name shows that collection's posts.
 const tagQuery = () => ($('q').value.trim().toLowerCase().match(/^collection:\s*(.*)$/) || [])[1];
 const words = () => tagQuery() == null && $('q').value.toLowerCase().match(/[\p{L}\p{N}_]+/gu) || [];
 const collectionsOf = r => collections.filter(c => c.codes.includes(r.shortcode));
@@ -346,7 +357,6 @@ function results() {
   return sorted(list.filter(r => filters.every(f => matchesFilter(r, f))));
 }
 
-// Meaning searches and collections have their own order, so they get a separate sort from browsing.
 const ranked = () => !!collectionId || ($('mode').value === 'smart' && words().length > 0);
 const sortBy = () => ranked() ? rankSort : localStorage.sort === 'old' ? 'old' : 'new';
 
@@ -432,6 +442,44 @@ function svg(path, box = '0 0 20 20') {
   s.setAttribute('viewBox', box); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', path);
   s.append(p);
   return s;
+}
+
+const folder = () => localStorage.folder ? `the savedddd folder, ${localStorage.folder}` : 'the savedddd folder';
+const CARE = 'Ask me before you change or delete anything in my library.';
+const fixIt = said => `Something is wrong with my savedddd library. The website says: \u201c${said}\u201d Go to ${folder()}, read AGENTS.md, and run \u201cuv run savedddd doctor\u201d. Find the cause, tell me in plain words, and fix it. ${CARE}`;
+const runIt = (goal, ...commands) => `I want to ${goal}. Go to ${folder()}, read AGENTS.md, and run ${commands.map(c => `\u201c${c}\u201d`).join(', then ')}. If it does not work, find the cause, tell me in plain words, and fix it. ${CARE}`;
+
+function askAI(text, label = 'Or paste this into your AI tool:') {
+  const box = el('div', 'askai'), head = el('div'), copy = el('button', '', 'Copy');
+  head.append(el('span', '', label));
+  copy.type = 'button';
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select it instead'; }
+    setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+  };
+  if (navigator.clipboard) head.append(copy);
+  box.append(head, el('code', 'cmd', text));
+  return box;
+}
+
+function worded(text) {
+  const p = el('p');
+  p.append(...text.split(/(uv run savedddd [a-z]+(?: --[a-z]+)*)/).map((part, i) => i % 2 ? el('code', '', part) : part));
+  return p;
+}
+
+function failure(message) {
+  const box = el('div', 'alert'), [, head, rest] = message.match(/^(.+?\.) (.+)$/), title = el('h2');
+  box.setAttribute('role', 'alert');
+  title.append(svg('M10 3 2.2 16.5h15.6zM10 8.2v4M10 14.4v.1'), head);
+  box.append(title, el('p', '', `${rest} To check, run this in the savedddd folder:`), el('code', 'cmd', 'uv run savedddd doctor'), askAI(fixIt(message)));
+  return box;
+}
+
+function banner(...parts) {
+  const box = $('notice');
+  box.classList.toggle('alert', !!parts.length);
+  box.replaceChildren(...parts);
 }
 
 function icon(name, label, cls = '') {
@@ -599,7 +647,6 @@ function setCollections(list) {
   stale = true;
 }
 
-// A name and a button. make() gets the name and returns an error to show, or nothing.
 function nameForm(make, text) {
   const row = el('form', 'row'), input = el('input'), b = el('button', 'primary', text), err = el('div', 'err');
   input.placeholder = 'Name a new collection'; input.maxLength = 80; input.setAttribute('aria-label', input.placeholder);
@@ -618,7 +665,7 @@ function nameForm(make, text) {
 }
 
 function collectPanel(r, changed, done) {
-  const p = el('div', 'panel'), list = el('div', 'chips'), fail = el('div', 'err');
+  const p = el('div', 'panel'), list = el('div', 'chips');
   const mine = () => collectionsOf(r).map(c => c.title);
   const save = async titles => {
     setCollections((await post('post-collections', {shortcode: r.shortcode, collections: titles})).collections);
@@ -639,10 +686,10 @@ function collectPanel(r, changed, done) {
     }));
     list.hidden = !collections.length;
   };
+  const row = el('div', 'row'), [form, fail] = nameForm(name => save([...mine(), name]), 'Create and add');
   draw();
-  const row = el('div', 'row');
   row.append(button('Done', '', done));
-  p.append(el('h3', '', 'Collections'), list, fail, ...nameForm(name => save([...mine(), name]), 'Create and add'), row);
+  p.append(el('h3', '', 'Collections'), list, form, fail, row);
   return p;
 }
 
@@ -665,7 +712,6 @@ function deletePanel(r, done) {
   return p;
 }
 
-// Keyboard actions stay instant; motion is for the mouse and touch.
 const root = document.documentElement;
 addEventListener('keydown', () => root.classList.add('keys'), true);
 addEventListener('pointerdown', () => root.classList.remove('keys'), true);
@@ -782,7 +828,7 @@ function render() {
   for (const b of $('topics').children)
     b.setAttribute('aria-pressed', filters.some(f => f.type === 'topic' && same(f.value, b.textContent)));
   const n = current.length;
-  $('status').textContent = note || (tagQuery() == null && !words().length && !filters.length ? '' : n ? plural(n) : 'Nothing saved matches that. Try fewer words or remove a filter.');
+  $('status').replaceChildren(note || (tagQuery() == null && !words().length && !filters.length ? '' : n ? plural(n) : 'Nothing saved matches that. Try fewer words or remove a filter.'));
 }
 
 function query() {
@@ -802,19 +848,16 @@ function query() {
       order = codes;
     } catch {
       if (id !== seq) return;
-      order = []; note = 'Search failed. Is the server running?';
+      order = []; note = failure('Search failed. Is the server running?');
     }
     render();
   }, 250);
 }
 
-// ---------- an empty library, and posts on their way in ----------
-
 const EXPORT_GUIDE = 'https://github.com/astro-w-storer/savedddd/blob/main/docs/instagram-export.md';
-let progress = null, loaded = false;
+let progress = null, loaded = false, noticed = '', broken = false;
 const count = n => n.toLocaleString();
 
-// "at 12:00 today" or "at 12:00 tomorrow"
 function nextSync(time) {
   const [h, m] = time.split(':').map(Number), now = new Date();
   return `at ${time} ${h * 60 + m > now.getHours() * 60 + now.getMinutes() ? 'today' : 'tomorrow'}`;
@@ -837,11 +880,15 @@ function splashParts(p) {
   if (p.found) return [el('h1', '', p.found === 1 ? '1 post is waiting' : `${count(p.found)} posts are waiting`),
     meter('Downloaded', p.downloaded, p.found), meter('Processed', p.ready, p.found),
     text(p.daily ? `They carry on ${nextSync(p.daily)}. To start now, run this in the savedddd folder:` : 'To start, run this in the savedddd folder:'),
-    el('code', 'cmd', 'uv run savedddd run'), ...skipped];
+    el('code', 'cmd', 'uv run savedddd run'), askAI(runIt('carry on adding my posts to my savedddd library', 'uv run savedddd run')), ...skipped];
   if (p.running) return [el('h1', '', 'Looking for your posts'), text('Checking Google Drive for an export from Instagram. This can take a few minutes.'), ...skipped];
-  const guide = el('a', '', 'Export your data from Instagram');
-  guide.href = EXPORT_GUIDE; guide.target = '_blank'; guide.rel = 'noopener';
+  const only = p.posts === 'new', guide = el('a', '', only ? 'Set up a daily export from Instagram' : 'Export your data from Instagram');
+  guide.href = EXPORT_GUIDE + (only ? '#export-2-daily-to-google-drive' : ''); guide.target = '_blank'; guide.rel = 'noopener';
   const wait = p.daily ? `, or wait for your ${p.last_check ? 'next' : 'first'} sync ${nextSync(p.daily)}.` : '.';
+  if (only) return [el('h1', '', 'Your library is empty'),
+    text(guide, p.daily ? `, if you have not yet. savedddd next looks for new posts ${nextSync(p.daily)}.` : '.'),
+    ...(p.daily ? [] : [text('Then run this in the savedddd folder, to look for new posts every day:'), el('code', 'cmd', 'uv run savedddd schedule'), askAI(runIt('get my new Instagram posts in my savedddd library every day', 'uv run savedddd schedule'))]),
+    text('Only posts you save from now on are added. Instagram can take from minutes to weeks to send the first export.'), ...skipped];
   return [el('h1', '', 'Your library is empty'), text(guide, wait),
     text('Instagram can take from minutes to weeks to prepare an export. When it emails you the file, tell your AI tool: \u201cMy Instagram export has arrived.\u201d'), ...skipped];
 }
@@ -860,7 +907,6 @@ function drawProgress() {
   }
 }
 
-// Asks often while something is happening, and seldom when nothing is.
 async function watch() {
   try {
     if (!document.hidden || !progress) {
@@ -868,10 +914,11 @@ async function watch() {
       if (!res.ok) throw new Error();
       const was = progress;
       progress = await res.json();
+      if (progress.folder) localStorage.folder = progress.folder;
       if (was && (was.ready !== progress.ready || was.tagged !== progress.tagged)) await load();
       drawProgress();
     }
-  } catch { /* load() says when the server is not running */ }
+  } catch { }
   setTimeout(watch, progress && (progress.running || !reels.length) ? 4000 : 30000);
 }
 
@@ -880,7 +927,10 @@ async function load() {
     const res = await fetch('/api/reels');
     if (!res.ok) throw new Error();
     const d = await res.json();
-    $('notice').textContent = d.notice || '';
+    broken = false;
+    const said = JSON.stringify(d.notice);
+    if (said !== noticed) banner(...(d.notice.length ? [...d.notice.map(worded), askAI(fixIt(d.notice.join(' ')))] : []));
+    noticed = said;
     const key = l => l.map(r => r.shortcode + r.tagged_at + r.topics + r.keywords + (r.flag ? r.flag.note : '')).join();
     const list = d.collections || [];
     if (reels.length && key(d.reels) === key(reels) && JSON.stringify(list) === JSON.stringify(collections)) return;
@@ -889,7 +939,13 @@ async function load() {
     topics();
     if ($('dlg').open) stale = true; else render();
     drawProgress();
-  } catch { if (!reels.length) $('status').textContent = 'Could not load the library. Is the server running?'; }
+  } catch {
+    if (reels.length || broken) return;
+    broken = true; noticed = '';
+    $('status').textContent = '';
+    banner(failure('Could not load the library. Is the server running?'));
+    $('notice').classList.remove('alert');
+  }
 }
 
 function showTopics(on) {
@@ -936,7 +992,6 @@ function focusCard(i) {
 const vimOn = () => localStorage.vim === '1';
 let typed = '';
 
-// Vim motions for the gallery: hjkl, gg, G, half pages. Returns true when it used the key.
 function vim(e) {
   if (!vimOn() || e.altKey || e.metaKey || e.key === 'Shift' || e.key === 'Control') return false;
   const q = $('q');
@@ -1105,7 +1160,7 @@ async function showCollections() {
     collections = d.collections;
     draw();
     box.append(form, err, empty, list);
-  } catch { box.append(el('p', '', 'Could not load your collections. Is the server running?')); }
+  } catch { box.append(failure('Could not load your collections. Is the server running?')); }
 }
 
 async function showStats() {
@@ -1128,10 +1183,9 @@ async function showStats() {
       ...facts('Updates', [['Last added to the library', day(s.last_added)], ['Most recent save on Instagram', day(s.last_saved)], ['Last checked for new posts', day(s.last_check)]]),
       ...facts('Last import', last ? [['Reels added', num(last.added)], ['Tokens used', num(last.tokens)], ['Average tokens per reel', num(Math.round(last.tokens / last.added))]] : [['Reels added', 'None yet']]),
       ...group('Top topics', 'topic', topicsTop), ...group('Top creators', 'owner', creators, '@'));
-  } catch { box.append(el('p', '', 'Could not load statistics. Is the server running?')); }
+  } catch { box.append(failure('Could not load statistics. Is the server running?')); }
 }
 
-// Hidden until asked for, so the page is safe to show someone.
 function secret(value, what) {
   const text = el('span'), eye = button('', 'icon', () => draw(!on));
   let on;
@@ -1162,8 +1216,6 @@ function flow(rows) {
   return list;
 }
 
-// Mirrors install.sh, install.ps1 and pyproject.toml. Change them together.
-// Each step: name, what it sets up, and its commands. "script" marks the ones the install script does.
 const PACKAGES = ['Python packages, about 2 GB', [
   ['yt-dlp', 'Downloads reels and picture posts'],
   ['imageio-ffmpeg, av', 'Bundled ffmpeg. Gets audio and frames'],
@@ -1180,7 +1232,7 @@ const uv = command => ['uv', [['uv', 'Installs Python and the Python packages']]
 const claudeCode = command => ['Claude Code', [['Claude Code', 'Reads Google Drive, writes summaries and tags']], [command], 'script'];
 const SIGN_INS = [
   ['Sign in to Claude', 'Use your Claude account. If the command is not found, open a new terminal first.', ['claude auth login']],
-  ['Google Drive', 'Connect it at claude.ai/settings/connectors, with the same Claude account. Your daily Instagram export goes there.', []],
+  ['Google Drive', 'Only for daily updates. Connect it at claude.ai/settings/connectors, with the same Claude account. Your daily Instagram export goes there.', []],
   ['Check', 'Everything under \u201cNeeded\u201d should say ok. Each line that does not says how to fix it.', ['uv run savedddd doctor']]
 ];
 const UNIX = [uv('curl -LsSf https://astral.sh/uv/install.sh | sh'), claudeCode('curl -fsSL https://claude.ai/install.sh | bash'), PACKAGES, MODELS];
@@ -1221,7 +1273,6 @@ const TOOLS = [
     ['Which three creators have I saved the most from?', 'How many posts did I save each month?']]
 ];
 
-// Two or more choices side by side, as on the Controls page. draw() shows the chosen one.
 function choose(label, names, chosen, draw) {
   const pick = el('div', 'switch');
   const set = name => { for (const b of pick.children) b.setAttribute('aria-pressed', b.textContent === name); draw(name); };
@@ -1232,10 +1283,25 @@ function choose(label, names, chosen, draw) {
   return pick;
 }
 
-// The clock time new posts are looked for, with a way to change it.
-function dailyTime(saved) {
-  const row = el('form', 'row'), input = el('input'), b = el('button', 'pill', 'Save'), note = el('p', 'note');
-  const say = text => { note.textContent = text; };
+const WAKING = {
+  macOS: 'It asks for your Mac password, and replaces any other repeating schedule set with pmset.',
+  Windows: 'It also turns on wake timers in your power plan. Some laptops still ignore them.',
+  Linux: 'It asks for your password, because only the system can wake a computer.'
+};
+
+function waking(daily, wake, system) {
+  const text = wake === daily ? `This computer wakes from sleep for the update at ${daily}. To stop that, run this in the savedddd folder:`
+    : wake ? `This computer still wakes for ${wake}. To wake it for ${daily} instead, run this in the savedddd folder:`
+      : 'To wake this computer from sleep for the update, run this in the savedddd folder:';
+  const command = 'uv run savedddd wake' + (wake === daily ? ' --remove' : '');
+  return [el('h3', '', 'Wake this computer'), para(text), el('code', 'cmd', command),
+    askAI(runIt(wake === daily ? 'stop this computer waking for the savedddd daily update' : `wake this computer for the savedddd daily update at ${daily}`, command)),
+    ...(wake === daily ? [] : [para(WAKING[system] || '')]), para('It has to be asleep, not shut down. Keep a laptop plugged in with the lid open.')];
+}
+
+function dailyTime(saved, wake, system) {
+  const row = el('form', 'row'), input = el('input'), b = el('button', 'pill', 'Save'), note = el('p', 'note'), alarm = el('div', 'steps');
+  const say = (text, bad) => { note.textContent = text; note.classList.toggle('err', !!bad); };
   const usual = 'savedddd looks for new posts at this time. If this computer is off, it does it when the computer is next on.';
   input.type = 'time'; input.required = true; input.value = (saved || '').padStart(5, '0'); input.setAttribute('aria-label', 'Time of the daily update');
   note.setAttribute('role', 'status');
@@ -1245,18 +1311,24 @@ function dailyTime(saved) {
     e.preventDefault();
     b.disabled = true;
     try {
-      const {problem, daily} = await post('daily-time', {time: input.value});
+      const {problem, daily, wake: now} = await post('daily-time', {time: input.value});
       saved = daily;
-      say(problem || `Saved. New posts are looked for every day at ${daily}.`);
+      if (daily) alarm.replaceChildren(...waking(daily, now, system));
+      say(problem || `Saved. New posts are looked for every day at ${daily}.`, problem);
       b.disabled = !problem;
-    } catch { say('Not saved. Check the server is running and try again.'); b.disabled = false; }
+    } catch { say('Not saved. Check the server is running and try again.', true); b.disabled = false; }
   };
   row.append(input, b);
   say(usual);
   const [head, list] = facts('Daily update', [['Look for new posts at', saved ? row : 'Not set up']]);
   list.classList.add('timed');
-  if (!saved) say('In the savedddd folder, run: uv run savedddd schedule');
-  return [head, list, note];
+  if (saved) alarm.replaceChildren(...waking(saved, wake, system));
+  else {
+    say('To get new posts every day, connect Google Drive, then run these in the savedddd folder:');
+    alarm.append(el('code', 'cmd', 'uv run savedddd setup --posts both'), el('code', 'cmd', 'uv run savedddd schedule'),
+      askAI(runIt('add daily updates to my savedddd library, and be walked through connecting Google Drive and the daily Instagram export', 'uv run savedddd setup --posts both', 'uv run savedddd schedule')));
+  }
+  return [head, list, note, alarm];
 }
 
 const para = text => el('p', 'note', text);
@@ -1268,10 +1340,12 @@ function dependencies(system) {
     box.replaceChildren(
       para(needs), el('h3', '', 'The quick way'), el('code', 'cmd', script),
       para(`Run it in the project folder. It does steps 1 to ${steps.filter(s => s[3]).length} for you.`),
+      askAI(runIt('install or repair what savedddd needs', script)),
       ...steps.flatMap(([title, about, commands], i) => {
         const lines = commands.flatMap(c => {
           const [, label, command] = c.match(/^([\w ]+): (.+)$/) || [null, null, c];
-          return [...(label ? [el('p', 'note sys', label)] : []), el('code', 'cmd', command)];
+          return [...(label ? [el('p', 'note sys', label)] : []), el('code', 'cmd', command),
+            ...(command.endsWith(' doctor') ? [askAI(runIt('check my savedddd library is set up properly', command))] : [])];
         });
         if (typeof about === 'string') return [el('h3', '', `${i + 1}. ${title}`), para(about), ...lines];
         const [, list] = facts('', about);
@@ -1303,19 +1377,28 @@ function pipeline(models) {
 async function config() {
   const res = await fetch('/api/config');
   if (!res.ok) throw new Error();
-  return res.json();
+  const found = await res.json();
+  if (found.folder) localStorage.folder = found.folder;
+  return found;
 }
 
 async function showConfig() {
   const box = infoPage('Config');
   try {
-    const {source, models, system, daily} = await config(), saved = source.type === 'saved';
+    const {source, system, daily, wake} = await config(), saved = source.type === 'saved';
     box.append(
       ...facts('Source', [['Import from', saved ? 'Saved posts' : 'Direct messages'],
         saved ? ['Collection', source.name || 'All saved posts'] : ['Account tracked', source.name ? secret((/\s/.test(source.name) ? '' : '@') + source.name, 'account') : 'Not set']]),
-      ...dailyTime(daily),
-      ...dependencies(system), pipeline(models));
-  } catch { box.append(el('p', '', 'Could not load the config. Is the server running?')); }
+      ...dailyTime(daily, wake, system),
+      ...dependencies(system));
+  } catch { box.append(failure('Could not load the config. Is the server running?')); }
+}
+
+async function showAbout() {
+  const box = infoPage('About');
+  try {
+    box.append(pipeline((await config()).models));
+  } catch { box.append(failure('Could not load this page. Is the server running?')); }
 }
 
 async function showMcp() {
@@ -1335,11 +1418,11 @@ async function showMcp() {
       el('code', 'cmd', `http://127.0.0.1:${port}/mcp/full`), para('Add this address to your AI tool as an MCP server. If it asks for a command instead, use:'),
       el('code', 'cmd', 'uv run --directory /path/to/project savedddd mcp'),
       para('For Claude Code and the Claude desktop app, this adds it for you. Run it in the project folder, then restart the app.'), el('code', 'cmd', 'uv run savedddd connect'),
+      askAI(runIt('use my savedddd library from my AI tool', 'uv run savedddd connect')),
       el('h2', '', 'What it can do'), list);
-  } catch { box.append(el('p', '', 'Could not load this page. Is the server running?')); }
+  } catch { box.append(failure('Could not load this page. Is the server running?')); }
 }
 
-// Asks once before deleting. The posts stay in the library.
 $('dropColl').onclick = async () => {
   const b = $('dropColl');
   if (!b.classList.contains('destroy')) { b.classList.add('destroy'); b.textContent = 'Delete it? Its posts stay in your library'; return; }
@@ -1357,6 +1440,7 @@ async function start() {
   if (keysPage) return showKeys();
   if (configPage) return showConfig();
   if (mcpPage) return showMcp();
+  if (aboutPage) return showAbout();
   if (collectionsPage) return showCollections();
   if (collectionId) document.body.classList.add('collection');
   load();

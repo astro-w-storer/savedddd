@@ -1,0 +1,36 @@
+name: Something is not working
+description: Report a problem with setup, updates, the website or your library
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Leave out account names, Instagram exports and anything from your posts. There is no promise of a reply or a fix.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and the exact error if there was one.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Computer
+      options:
+        - Windows
+        - Mac
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: savedddd version
+      description: The version line near the top of pyproject.toml.
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Result of uv run savedddd doctor
+      description: Remove your collection or profile name from the Source line.
+      render: text

@@ -1,7 +1,3 @@
-"""Run untrusted Python with no network, no writable files and no new processes.
-
-The child can only reach the library through JSON lines on its stdin/stdout.
-"""
 import json
 import shutil
 import subprocess
@@ -79,5 +75,4 @@ def run(code: str, api: dict) -> str:
 
 
 def works() -> bool:
-    """Some systems ship bubblewrap but block it, so try it."""
     return bool(shutil.which("bwrap")) and run("print('ok')", {}).strip() == "ok"

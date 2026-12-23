@@ -22,7 +22,7 @@ You are helping someone install savedddd: a private, searchable library of the I
 - Open Instagram message files yourself. The commands read what they need.
 - Delete or overwrite an existing `data` folder or `config.toml`. That is someone's library.
 
-**Coming back after a break:** in the project folder, run `uv run savedddd doctor` and carry on from the first `TODO`. If that does not run, start again at step 3. Every step is safe to repeat.
+**Coming back after a break:** in the project folder, read `data/notes.md` if it is there, run `uv run savedddd doctor` and carry on from the first `TODO`. If that does not run, start again at step 3. Every step is safe to repeat.
 
 **Guides to share.** When you reach one of these steps, give them the link as well as walking them through it.
 
@@ -46,15 +46,34 @@ Look for an existing copy in `savedddd` in their home folder. If it has a `data`
 
 ## 2. Ask the questions
 
-First, in two or three sentences, say what they will end up with and what they need: an AI tool that can read, edit and run things on their computer, a Google account and Instagram. The full list is in [docs/dependencies.md](docs/dependencies.md#accounts). Say that savedddd saves public posts only: anything from a private account is skipped.
+First, in two or three sentences, say what they will end up with and what they need: an AI tool that can read, edit and run things on their computer, Instagram, and a Google account if they want daily updates. The full list is in [docs/dependencies.md](docs/dependencies.md#accounts). Say that savedddd saves public posts only: anything from a private account is skipped.
 
-1. **How do you save posts on Instagram?**
+1. **Which posts do you want in your library?**
+   - The ones I have already saved. One import, no daily updates
+   - Only new ones, from today on. Updated daily
+   - Both
+2. **How do you save posts on Instagram?**
    - I send them to another account of mine by DM
    - I use Instagram's Save button (newer, less tested)
-2. Then one of these:
+3. Then one of these:
    - DM: **Which account do you send them from?** This is the one they scroll on, not the one that receives them. Get the name shown on its profile, not the username. If it has no name, use the username.
    - Save button: **Everything you save, or one collection?** If one, get its exact name.
-3. **Do you want the posts you have already saved, or only new ones from today?** Older posts take about 2 to 3 minutes each to process, in the background.
+4. Only if they want posts they have already saved: **Can the first import run in the background?** It can take a day or more. In the background it carries on when this window is closed, keeps the computer awake until it is done, and starts again after a restart.
+   - Yes, run it in the background
+   - No, I will keep a window open until it is done
+
+Question 4 needs a clear answer from them. Do not choose for them, and take anything else as a no.
+
+If they are unsure about the first question, say that older posts take about 2 to 3 minutes each to process, and that they can change this later.
+
+Their first answer decides which steps they need. Leave out the rest, and do not mention it:
+
+| Step | Already saved | Only new | Both |
+|---|---|---|---|
+| 6. Connect Google Drive | Skip | Do | Do |
+| 8. Full export | Do | Skip | Do |
+| 8. Daily export | Skip | Do | Do |
+| 11. Import older posts | Do | Skip | Do |
 
 Repeat the answers back in one short list and let them correct it. Then say what happens next: which steps you do, and that they will be needed for signing in to a few accounts, and for Instagram's export screens.
 
@@ -105,7 +124,7 @@ Tell them what this adds. Nothing goes outside their own account, except the two
 | Bubblewrap*, on Linux, optional | System. Needs their password, so it is skipped if you cannot ask |
 | Visual C++ Runtime*, on Windows, if it is missing | System. Windows asks for permission |
 
-The full list, and how to remove it all, is in [docs/dependencies.md](docs/dependencies.md#where-everything-goes).
+The full list, and how to remove it all, is in [docs/looking-after.md](docs/looking-after.md#where-everything-goes).
 
 - Mac and Linux: `bash install.sh --yes --no-models`
 - Windows: `powershell -ExecutionPolicy Bypass -File install.ps1 -Yes -NoModels`
@@ -124,15 +143,17 @@ If not, they do this in their own terminal, whichever AI tool they use, because 
 
 1. Open a terminal. Windows: press Start, type `PowerShell`, press Enter. Mac: press Cmd+Space, type `Terminal`, press Enter.
 2. Paste `claude auth login` and press Enter.
-3. Sign in on the page that opens, with an account on a paid plan. If they have none, explain that savedddd uses it to write tags and read Google Drive, and stop here. To use another AI for that, see [AGENTS.md](AGENTS.md#using-another-ai-provider).
+3. Sign in on the page that opens, with an account on a paid plan. If they have none, explain that savedddd uses it to write tags, and to read Google Drive for daily updates, and stop here. To use another AI for that, see [AGENTS.md](AGENTS.md#using-another-ai-provider).
 
 If the terminal says `claude` is not found, use the full path: `~/.local/bin/claude auth login`, or on Windows `& "$HOME\.local\bin\claude.exe" auth login`.
 
-An API key will not work, because it cannot reach Google Drive.
+For daily updates an API key will not work, because it cannot reach Google Drive.
 
 Check: `claude auth status` again.
 
 ## 6. Connect Google Drive (User)
+
+Skip this if they only want posts they have already saved.
 
 1. Open https://claude.ai/settings/connectors, signed in to the same Claude account as step 5.
 2. Find Google Drive and connect it.
@@ -142,20 +163,41 @@ Check: `claude mcp list` shows `claude.ai Google Drive` as connected.
 
 ## 7. Save their answers
 
-Run one of these:
+Run one command, with a part from each table:
 
-- DM: `uv run savedddd setup --dms "PROFILE NAME OF THE SENDING ACCOUNT"`
-- Save button, everything: `uv run savedddd setup --saved all`
-- Save button, one collection: `uv run savedddd setup --saved "COLLECTION NAME"`
+| How they save | Command |
+|---|---|
+| DM | `uv run savedddd setup --dms "PROFILE NAME OF THE SENDING ACCOUNT"` |
+| Save button, everything | `uv run savedddd setup --saved all` |
+| Save button, one collection | `uv run savedddd setup --saved "COLLECTION NAME"` |
+
+| Which posts | Add |
+|---|---|
+| Already saved | `--posts older` |
+| Only new | `--posts new` |
+| Both | `--posts both` |
+
+| Import in the background | Add |
+|---|---|
+| Yes | `--background yes` |
+| No | `--background no` |
+| Not asked | Nothing |
+
+For example: `uv run savedddd setup --saved all --posts both --background yes`
 
 ## 8. Ask Instagram for the posts (User)
 
 Walk them through [docs/instagram-export.md](docs/instagram-export.md), one screen at a time. If they save by DM, they do this in the account that receives the posts, not the one from step 2.
 
-- Everyone needs the daily export to Google Drive.
-- If they want posts they have already saved, they also need the full export.
+| They want | They need |
+|---|---|
+| Already saved | Export 1 |
+| Only new | Export 2 |
+| Both | Export 1 and Export 2 |
 
-The two easy mistakes are leaving the format on HTML instead of **JSON**, and leaving the full export's date range short of **All time**. Check both with them.
+If they already have a full export file, check that it is JSON and use it in step 11 instead of asking for another. If a daily export to Google Drive is already running with the right information, keep it.
+
+The two easy mistakes are leaving the format on HTML instead of **JSON**, and leaving the full export's date range short of **All time**. Check them.
 
 Instagram can take from minutes to weeks to prepare these. Tell them that is normal, and carry on now.
 
@@ -165,7 +207,7 @@ Wait for the models from step 4. Then run `uv run savedddd doctor`. Everything u
 
 ## 10. Start it and connect their AI
 
-1. Run `uv run savedddd schedule`. It looks for new posts every day at 12:00. Do not ask about the time: they are told how to change it at the end.
+1. Run `uv run savedddd schedule`. It keeps the website running and, unless they only want posts they have already saved, looks for new ones every day at 12:00. Do not ask about the time: they are told how to change it at the end.
 2. Check that http://127.0.0.1:8420 opens. On Windows it can take a minute. Until the first post is ready, it says what it is waiting for.
 3. Add the library to the AI tool they use, as an MCP server at `http://127.0.0.1:8420/mcp/full`. For Claude Code and the Claude desktop app, `uv run savedddd connect` does it. For any other, do it the way that tool does.
 
@@ -173,14 +215,63 @@ They will see it in a new session of a command line tool, or after fully quittin
 
 ## 11. Finish
 
-If they want older posts and the full export is ready, follow [docs/first-import.md](docs/first-import.md). If it is not, tell them: when Instagram emails you, download the file, open the `savedddd` folder in your AI tool, and say **My Instagram export has arrived.**
+First, write down what whoever helps them next will need. Do this even if some steps are still waiting, such as an export from Instagram.
 
-Then tell them, in a short list:
+**1. Notes in their library.** Save this as `data/notes.md` in the project folder. If it exists, update it. Fill in each line from what you did or can check on this computer. Never guess: write "not known". Use full paths.
+
+```
+# Notes for looking after this library
+
+Updated: DATE, by AI TOOL
+
+## Where things are
+- Project folder:
+- Library: the data folder in it
+- Settings: config.toml in it
+- uv:
+- Claude Code:
+- Python: (uv python find)
+- uv cache: (uv cache dir)
+- Speech and search models:
+- Background jobs:
+
+## Installed by this setup
+- (uv, Claude Code, bubblewrap, Visual C++ Runtime: say which were already here)
+
+## Set up as
+- System:
+- savedddd version:
+- Posts: older, new or both
+- Imports in the background: yes, no or not asked
+- Daily update: time, or none
+- Wakes the computer: yes or no
+- AI tools connected, and how:
+
+## Still waiting for
+- (such as the full export, asked for on DATE)
+
+## Changes and problems
+- DATE: what happened, and what fixed it
+```
+
+**2. A memory in your own tool.** If you can keep memories or notes between sessions, save one for this user, not only for this folder. Tell them you are doing it. Keep it to this, with the real path:
+
+> savedddd, the user's library of saved Instagram posts, is in PROJECT FOLDER. For anything about it, read AGENTS.md there, then data/notes.md.
+
+If you cannot, tell them to open the `savedddd` folder when they need help. The notes are there.
+
+**Leave out of both:** passwords, keys, account names, email addresses and anything from their posts.
+
+If they want posts they have already saved and the full export is ready, follow [docs/first-import.md](docs/first-import.md). If it is not, tell them: when Instagram emails you, download the file, open the `savedddd` folder in your AI tool, and say **My Instagram export has arrived.**
+
+Then tell them, in a short list. Leave out what does not fit their choice:
 
 - Their library is at http://127.0.0.1:8420. Suggest bookmarking it. It opens on this computer only.
-- It is empty at first. New posts arrive after Instagram's first daily export.
-- It looks for new posts every day at 12:00, or when the computer is next on. They can change the time on the website's Config page.
+- It is empty at first. Until posts arrive, it says what it is waiting for.
+- With daily updates: it looks for new posts every day at 12:00, or when the computer is next on. On the website's Config page they can change the time, and find a command that wakes a sleeping computer for it.
+- Without daily updates: nothing new is added by itself. They can ask you to add daily updates later.
 - Everything is in the `savedddd` folder in their home folder. They should not delete or move it.
+- You left notes in `data/notes.md`, so any AI tool can help them later.
 - They can ask their AI things like "What have I saved about home networking?"
 - Topics come from their own posts, starting with the first 50. They can ask their AI to rename, merge, add, remove or block any tag.
 - Posts from private accounts are skipped, because savedddd never logs in to Instagram.

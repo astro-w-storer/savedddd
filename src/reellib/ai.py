@@ -1,7 +1,3 @@
-"""Everything that talks to the AI model. To use another provider, replace ask() and use_drive().
-
-Both run Claude Code without a window, on the user's own login.
-"""
 import json
 import os
 import re
@@ -19,7 +15,6 @@ SERVER = "claude.ai Google Drive"
 TOOL = "mcp__claude_ai_Google_Drive__"
 TOOLS = f"{TOOL}search_files,{TOOL}download_file_content"
 OTHERS = "mcp__claude_ai_Gmail,mcp__claude_ai_Google_Calendar,mcp__claude_ai_Claude_Docs"
-# Without this setting, claude -p starts before its connectors have loaded.
 ENV = {"MCP_CONNECTION_NONBLOCKING": "false"}
 SYSTEM = ("You move files. Call exactly the tools asked for. Never repeat file contents. "
           "If a tool is missing or fails, reply only: failed. Otherwise reply only: done.")
@@ -37,7 +32,6 @@ def _tokens(usage: dict) -> int:
 
 
 def ask(prompt: str, system: str) -> tuple[str, int]:
-    """Send one prompt with no tools. Returns the reply and the tokens used."""
     DATA.mkdir(parents=True, exist_ok=True)
     proc = subprocess.run(
         [claude() or "claude", "-p", "--model", MODEL, "--output-format", "json",
@@ -105,11 +99,6 @@ def _drive_once(prompt: str) -> tuple[dict, dict, int]:
 
 
 def use_drive(prompt: str, attempts: int = 3) -> tuple[dict, dict, int]:
-    """Send one prompt with Google Drive search and download.
-
-    Returns files listed {id: details}, files saved to disk {id: path}, and tokens used.
-    Only tool results count. Without its tools a model can invent a file, so its own text is ignored.
-    """
     for left in reversed(range(attempts)):
         try:
             return _drive_once(prompt)

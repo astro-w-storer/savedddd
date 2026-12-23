@@ -1,8 +1,8 @@
 # Get your posts out of Instagram
 
-Set up two exports. Instagram changes these screens now and then, so a label may differ slightly.
+Which export you need depends on which posts you want. For both, set up both. Instagram changes these screens now and then, so a label may differ slightly.
 
-| | First import | Daily |
+| | Export 1: first import | Export 2: daily |
 |---|---|---|
 | Gets | Everything saved so far | What you save from now on |
 | Goes to | Your device | Google Drive |

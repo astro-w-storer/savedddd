@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Installs everything savedddd needs on Mac and Linux. Safe to run again.
-# Usage: bash install.sh [--yes] [--no-models]
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 export PATH="$HOME/.local/bin:$PATH"
@@ -24,7 +22,6 @@ agree() {
 }
 download() { if have curl; then curl -fsSL "$1"; elif have wget; then wget -qO- "$1"; else stop "Install curl, then run this again."; fi; }
 
-# Lets the AI count and filter with Python, safely. Everything else works without it.
 bubblewrap() {
   local install
   if have pacman; then install=(pacman -S --needed --noconfirm bubblewrap)

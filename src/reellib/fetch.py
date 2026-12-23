@@ -18,7 +18,7 @@ MAX_ATTEMPTS = 3
 BLOCK_MARKERS = ("rate-limit", "rate limit", "429", "checkpoint", "please wait")
 PRIVATE_MARKERS = ("who follow this account", "restricted video", "private")
 DEAD_MARKERS = ("not available", "removed", "404", "does not exist")
-EMPTY_IN_A_ROW = 5  # one empty reply is a private or deleted post; many in a row is Instagram refusing
+EMPTY_IN_A_ROW = 5
 NETWORK_MARKERS = ("failed to establish", "connection", "timed out", "name resolution",
                    "network is unreachable", "temporary failure", "max retries exceeded")
 
@@ -47,7 +47,6 @@ class _Quiet:
 
 
 def _opts(**more) -> dict:
-    """No login is used, so only public posts can be downloaded."""
     return {
         "outtmpl": str(MEDIA / "%(id)s.%(ext)s"),
         "format": "bv*+ba/b",
@@ -56,7 +55,7 @@ def _opts(**more) -> dict:
         "writethumbnail": True,
         "postprocessors": [{"key": "FFmpegThumbnailsConvertor", "format": "jpg"}],
         "ffmpeg_location": system.ffmpeg(),
-        "ignore_no_formats_error": True,  # picture posts have no video, but their pictures are listed
+        "ignore_no_formats_error": True,
         "quiet": True,
         "no_warnings": True,
         "logger": _Quiet(),
@@ -72,8 +71,6 @@ def _find(code: str, exts: tuple[str, ...]) -> str | None:
 
 
 def _picture(ydl, item: dict, target: Path) -> Path:
-    """Save the largest version of a picture. target has no file ending yet."""
-    # Without a login the sizes are missing, but the list always runs from smallest to largest.
     with ydl.urlopen(item["thumbnails"][-1]["url"]) as reply:
         body, kind = reply.read(), (reply.headers.get("Content-Type") or "").partition(";")[0]
     if not body or not kind.startswith("image/"):
@@ -84,9 +81,8 @@ def _picture(ydl, item: dict, target: Path) -> Path:
 
 
 def _album(ydl, code: str, items: list[dict]) -> tuple[list[str], str | None, str | None]:
-    """Save pictures and videos in order, as 01.jpg, 02.mp4 and so on, in the post's own folder."""
     out = MEDIA / code
-    shutil.rmtree(out, ignore_errors=True)  # left by a try that stopped half way
+    shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     try:
         for n, item in enumerate(items, 1):
@@ -132,7 +128,6 @@ def _classify(msg: str) -> str:
 
 
 def _download(ydl, code: str, url: str) -> tuple[list[str], str | None, str | None, dict]:
-    """Files, video, thumbnail, and what the post says about itself."""
     info = ydl.extract_info(url, download=False, process=False)
     items = list(info.get("entries") or [info])
     about = {"owner": info.get("channel"), "caption": info.get("description"), "posted": info.get("timestamp")}

@@ -1,4 +1,3 @@
-"""Library API for the MCP server and the website's collections."""
 import json
 import secrets
 import threading
@@ -33,15 +32,12 @@ def _write(*steps: tuple) -> None:
 
 
 def posted_at(row) -> int:
-    """When Instagram says it was posted. Older rows do not have that, so use the upload time."""
     return min(row["posted_at"] or uploaded_at(row["shortcode"]), row["sent_at"])
 
 
 def _day(when: int) -> str:
     return datetime.fromtimestamp(when).strftime("%Y-%m-%d")
 
-
-# ---------- reading ----------
 
 def posts() -> list[dict]:
     tags: dict[str, list[str]] = {}
@@ -112,9 +108,6 @@ def read(ids: list[int]) -> str:
     return "\n\n".join(out)
 
 
-# ---------- collections ----------
-# Each one is a title and an ordered list of posts. Posts in it act as if tagged "collection:Title".
-
 TAG = "collection:"
 
 
@@ -143,14 +136,12 @@ def _add(title: str, codes: list[str]) -> dict:
 
 
 def create(title: str) -> dict | None:
-    """Make an empty collection. None if the title is taken."""
     title = _title(title)
     with _lock:
         return None if _named(title) else _add(title, [])
 
 
 def collect(code: str, titles: list[str]) -> None:
-    """Put a post in exactly these collections, making any that do not exist."""
     wanted = {t.lower(): t for t in map(_title, titles)}
     if not _rows("SELECT 1 FROM reels WHERE shortcode=?", (code,)):
         raise ValueError(f"There is no post {code}.")
@@ -167,19 +158,16 @@ def collect(code: str, titles: list[str]) -> None:
 
 
 def drop(key: str) -> None:
-    """Delete a collection. Its posts stay."""
     _write(("DELETE FROM collections WHERE key=?", (key,)))
 
 
 def forget(code: str) -> None:
-    """Take a deleted post out of every collection."""
     with _lock:
         _write(*(("UPDATE collections SET codes=? WHERE key=?", (json.dumps([x for x in c["codes"] if x != code]), c["key"]))
                  for c in collections() if code in c["codes"]))
 
 
 def collection(title: str, ids: list[int]) -> str:
-    """Make a collection of these posts, in this order. Returns its path. A taken title gets a number."""
     codes = dict(_rows("SELECT rowid, shortcode FROM reels WHERE extracted_at IS NOT NULL"))
     ids = list(dict.fromkeys(int(i) for i in ids))
     unknown = [i for i in ids if i not in codes]

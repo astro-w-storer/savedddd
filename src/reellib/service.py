@@ -1,11 +1,9 @@
-"""Run the daily update and the website in the background.
-
-Linux uses systemd, macOS uses launchd and Windows uses Task Scheduler. None of them need an administrator.
-"""
 import os
 import plistlib
+import re
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import time as clock
@@ -16,8 +14,9 @@ from . import system
 from .db import DATA, ROOT
 
 PORT = 8420
-JOB, SITE = "savedddd-daily", "savedddd-website"
-ABOUT = {JOB: "savedddd: daily update", SITE: "savedddd: website and MCP server"}
+JOB, SITE, ALARM, IMPORT = "savedddd-daily", "savedddd-website", "savedddd-wake", "savedddd-import"
+WAKE = DATA / "wake.json"
+ABOUT = {JOB: "savedddd: daily update", SITE: "savedddd: website and MCP server", IMPORT: "savedddd: import"}
 PROGRAM = Path(sys.executable).with_name("savedddd.exe" if system.WINDOWS else "savedddd")
 
 
@@ -36,7 +35,6 @@ def _must(*args: str, tries: int = 1) -> None:
 
 
 def _website(up: bool, seconds: float) -> bool:
-    """Wait for the website to answer, or to stop. False if it has not by then."""
     end = clock.monotonic() + seconds
     while True:
         try:
@@ -56,13 +54,37 @@ def _path() -> str:
     return ":".join(dict.fromkeys([*found, "/usr/local/bin", "/usr/bin", "/bin"]))
 
 
-# ---------- Linux ----------
+def _safe(value) -> str:
+    return str(value).replace("%", "%%")
+
+
+def _service() -> str:
+    return f'WorkingDirectory={_safe(ROOT)}\nEnvironment="PATH={_safe(_path())}" "REELLIB_HOME={_safe(ROOT)}"\n'
+
+
+def _keep_awake() -> str:
+    return ('systemd-inhibit --what=sleep:idle --who=savedddd --why="Downloading and tagging posts" --mode=block '
+            if shutil.which("systemd-inhibit") else "")
+
+
+def import_unit() -> str:
+    return f"""[Unit]
+Description={ABOUT[IMPORT]}
+StartLimitIntervalSec=1h
+StartLimitBurst=4
+
+[Service]
+{_service()}ExecStart={_keep_awake()}"{_safe(PROGRAM)}" run --job
+Nice=10
+Restart=on-failure
+RestartSec=2min
+
+[Install]
+WantedBy=default.target
+"""
+
 
 def units(time: str, lan: bool) -> dict[str, str]:
-    safe = lambda value: str(value).replace("%", "%%")
-    service = f'WorkingDirectory={safe(ROOT)}\nEnvironment="PATH={safe(_path())}" "REELLIB_HOME={safe(ROOT)}"\n'
-    keep_awake = ('systemd-inhibit --what=sleep:idle --who=savedddd --why="Downloading and tagging posts" --mode=block '
-                  if shutil.which("systemd-inhibit") else "")
     return {
         f"{JOB}.service": f"""[Unit]
 Description={ABOUT[JOB]}
@@ -71,7 +93,7 @@ StartLimitBurst=4
 
 [Service]
 Type=oneshot
-{service}ExecStart={keep_awake}"{safe(PROGRAM)}" daily
+{_service()}ExecStart={_keep_awake()}"{_safe(PROGRAM)}" daily
 Nice=10
 TimeoutStartSec=infinity
 Restart=on-failure
@@ -91,7 +113,7 @@ WantedBy=timers.target
 Description={ABOUT[SITE]}
 
 [Service]
-{service}ExecStart="{safe(PROGRAM)}" {" ".join(_web(lan))}
+{_service()}ExecStart="{_safe(PROGRAM)}" {" ".join(_web(lan))}
 Restart=on-failure
 RestartSec=5
 
@@ -105,15 +127,19 @@ def _unit_dir() -> Path:
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd/user"
 
 
-def _start_linux(time: str, lan: bool) -> None:
+def _start_linux(time: str, lan: bool, daily: bool) -> None:
     folder = _unit_dir()
     folder.mkdir(parents=True, exist_ok=True)
+    if not daily:
+        system.call("systemctl", "--user", "disable", "--now", f"{JOB}.timer")
     for name, text in units(time, lan).items():
-        (folder / name).unlink(missing_ok=True)  # it may be a link to an older copy
-        (folder / name).write_text(text, encoding="utf-8")
+        (folder / name).unlink(missing_ok=True)
+        if daily or not name.startswith(JOB):
+            (folder / name).write_text(text, encoding="utf-8")
+    wanted = [f"{JOB}.timer", f"{SITE}.service"] if daily else [f"{SITE}.service"]
     _must("systemctl", "--user", "daemon-reload")
-    _must("systemctl", "--user", "enable", f"{JOB}.timer", f"{SITE}.service")
-    _must("systemctl", "--user", "restart", f"{JOB}.timer", f"{SITE}.service")
+    _must("systemctl", "--user", "enable", *wanted)
+    _must("systemctl", "--user", "restart", *wanted)
     if system.call("loginctl", "enable-linger").returncode:
         print("To keep both running while you are logged out, run: sudo loginctl enable-linger $USER")
 
@@ -125,29 +151,32 @@ def _stop_linux() -> None:
     _must("systemctl", "--user", "daemon-reload")
 
 
-# ---------- macOS ----------
-
-def agents(time: str, lan: bool) -> dict[str, dict]:
-    hour, minute = map(int, time.split(":"))
-    logs = DATA / "logs"
-    shared = lambda name: {
+def _agent(name: str) -> dict:
+    log = str(DATA / "logs" / f"{name}.log")
+    return {
         "Label": name,
         "WorkingDirectory": str(ROOT),
         "EnvironmentVariables": {"PATH": _path() + ":/usr/sbin:/sbin", "REELLIB_HOME": str(ROOT)},
-        "StandardOutPath": str(logs / f"{name}.log"),
-        "StandardErrorPath": str(logs / f"{name}.log"),
+        "StandardOutPath": log,
+        "StandardErrorPath": log,
         "RunAtLoad": True,
     }
+
+
+def import_agent() -> dict:
+    return _agent(IMPORT) | {"ProgramArguments": ["/usr/bin/caffeinate", "-i", str(PROGRAM), "run", "--job"], "Nice": 10}
+
+
+def agents(time: str, lan: bool) -> dict[str, dict]:
+    hour, minute = map(int, time.split(":"))
     return {
-        # launchd skips a time that passes while the Mac is off, so this also runs at login and checks if it is due.
-        JOB: shared(JOB) | {"ProgramArguments": ["/usr/bin/caffeinate", "-i", str(PROGRAM), "daily", "--if-due", time],
+        JOB: _agent(JOB) | {"ProgramArguments": ["/usr/bin/caffeinate", "-i", str(PROGRAM), "daily", "--if-due", time],
                             "StartCalendarInterval": {"Hour": hour, "Minute": minute}, "Nice": 10},
-        SITE: shared(SITE) | {"ProgramArguments": [str(PROGRAM), *_web(lan)], "KeepAlive": True},
+        SITE: _agent(SITE) | {"ProgramArguments": [str(PROGRAM), *_web(lan)], "KeepAlive": True},
     }
 
 
 def blocked_folder(root: Path = ROOT) -> str | None:
-    """macOS stops background jobs reading these folders."""
     return next((name for name in ("Documents", "Desktop", "Downloads") if root.is_relative_to(Path.home() / name)), None)
 
 
@@ -155,18 +184,25 @@ def _agent_dir() -> Path:
     return Path.home() / "Library/LaunchAgents"
 
 
-def _start_mac(time: str, lan: bool) -> None:
+def _check_folder() -> None:
     if name := blocked_folder():
         raise SystemExit(f"macOS does not let background jobs read your {name} folder. Move this project to "
                          f"{Path.home() / ROOT.name}, then run ./install.sh and this command again from there.")
+
+
+def _start_mac(time: str, lan: bool, daily: bool) -> None:
+    _check_folder()
     (DATA / "logs").mkdir(parents=True, exist_ok=True)
     _agent_dir().mkdir(parents=True, exist_ok=True)
     domain = f"gui/{os.getuid()}"
     for name, job in agents(time, lan).items():
         path = _agent_dir() / f"{name}.plist"
         system.call("launchctl", "bootout", f"{domain}/{name}")
+        if name == JOB and not daily:
+            path.unlink(missing_ok=True)
+            continue
         path.write_bytes(plistlib.dumps(job))
-        _must("launchctl", "bootstrap", domain, str(path), tries=15)  # the old one can take a moment to stop
+        _must("launchctl", "bootstrap", domain, str(path), tries=15)
 
 
 def _stop_mac() -> None:
@@ -175,26 +211,11 @@ def _stop_mac() -> None:
         (_agent_dir() / f"{name}.plist").unlink(missing_ok=True)
 
 
-# ---------- Windows ----------
-
-def tasks(time: str, lan: bool) -> dict[str, str]:
-    python = Path(sys.executable).with_name("pythonw.exe")  # runs without a window
-    every_day = f"""<CalendarTrigger>
-      <StartBoundary>2026-01-01T{time.zfill(5)}:00</StartBoundary>
-      <Enabled>true</Enabled>
-      <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>
-    </CalendarTrigger>"""
-    # Starting at sign-in needs an administrator. Trying every minute does not, and it brings the website back if it stops.
-    every_minute = """<TimeTrigger>
-      <Repetition><Interval>PT1M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
-      <StartBoundary>2026-01-01T00:00:00</StartBoundary>
-      <Enabled>true</Enabled>
-    </TimeTrigger>"""
+def _task(name: str, trigger: str, args: list[str], wake: bool = False) -> str:
+    python = Path(sys.executable).with_name("pythonw.exe")
     user = "\\".join(filter(None, (os.environ.get("USERDOMAIN"), os.environ.get("USERNAME"))))
-
-    def task(name: str, trigger: str, args: list[str]) -> str:
-        line = f'-m reellib.cli --home "{ROOT}" {" ".join(args)}'
-        return f"""<?xml version="1.0" encoding="UTF-16"?>
+    line = f'-m reellib.cli --home "{ROOT}" {" ".join(args)}'
+    return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>{escape(ABOUT[name])}</Description></RegistrationInfo>
   <Triggers>
@@ -212,6 +233,7 @@ def tasks(time: str, lan: bool) -> dict[str, str]:
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <StartWhenAvailable>true</StartWhenAvailable>
+    <WakeToRun>{str(wake).lower()}</WakeToRun>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
   </Settings>
   <Actions Context="Author">
@@ -223,7 +245,26 @@ def tasks(time: str, lan: bool) -> dict[str, str]:
   </Actions>
 </Task>
 """
-    return {JOB: task(JOB, every_day, ["daily"]), SITE: task(SITE, every_minute, _web(lan))}
+
+
+EVERY_MINUTE = """<TimeTrigger>
+      <Repetition><Interval>PT1M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
+      <StartBoundary>2026-01-01T00:00:00</StartBoundary>
+      <Enabled>true</Enabled>
+    </TimeTrigger>"""
+
+
+def import_task() -> str:
+    return _task(IMPORT, EVERY_MINUTE, ["run", "--job"])
+
+
+def tasks(time: str, lan: bool) -> dict[str, str]:
+    every_day = f"""<CalendarTrigger>
+      <StartBoundary>2026-01-01T{time.zfill(5)}:00</StartBoundary>
+      <Enabled>true</Enabled>
+      <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>
+    </CalendarTrigger>"""
+    return {JOB: _task(JOB, every_day, ["daily"], WAKE.exists()), SITE: _task(SITE, EVERY_MINUTE, _web(lan))}
 
 
 def _create_task(name: str, text: str) -> None:
@@ -233,11 +274,14 @@ def _create_task(name: str, text: str) -> None:
         _must("schtasks", "/Create", "/TN", name, "/XML", str(path), "/F")
 
 
-def _start_windows(time: str, lan: bool) -> None:
+def _start_windows(time: str, lan: bool, daily: bool) -> None:
     for name, text in tasks(time, lan).items():
         system.call("schtasks", "/End", "/TN", name)
+        if name == JOB and not daily:
+            system.call("schtasks", "/Delete", "/TN", name, "/F")
+            continue
         _create_task(name, text)
-    _website(False, 20)  # a new one cannot start while the old one still holds the port
+    _website(False, 20)
     _must("schtasks", "/Run", "/TN", SITE)
     if lan:
         print("If Windows asks, allow Python on private networks.")
@@ -249,16 +293,13 @@ def _stop_windows() -> None:
         system.call("schtasks", "/Delete", "/TN", name, "/F")
 
 
-# ---------- all ----------
-
-def start(time: str, lan: bool) -> None:
-    (_start_mac if system.MAC else _start_windows if system.WINDOWS else _start_linux)(time, lan)
+def start(time: str, lan: bool, daily: bool = True) -> None:
+    (_start_mac if system.MAC else _start_windows if system.WINDOWS else _start_linux)(time, lan, daily)
     if not _website(True, 90):
         print(f"The website has not started yet. If it stays that way, check that nothing else uses port {PORT}.")
 
 
 def set_time(time: str, lan: bool) -> None:
-    """Move the daily update and leave the website running. The website itself calls this."""
     if system.MAC:
         domain, path = f"gui/{os.getuid()}", _agent_dir() / f"{JOB}.plist"
         system.call("launchctl", "bootout", f"{domain}/{JOB}")
@@ -284,3 +325,135 @@ def daily_is_on() -> bool:
     else:
         done = system.call("systemctl", "--user", "is-enabled", f"{JOB}.timer")
     return done.returncode == 0
+
+
+def start_import() -> None:
+    if system.WINDOWS:
+        _create_task(IMPORT, import_task())
+        _must("schtasks", "/Run", "/TN", IMPORT)
+    elif system.MAC:
+        _check_folder()
+        (DATA / "logs").mkdir(parents=True, exist_ok=True)
+        _agent_dir().mkdir(parents=True, exist_ok=True)
+        domain, path = f"gui/{os.getuid()}", _agent_dir() / f"{IMPORT}.plist"
+        system.call("launchctl", "bootout", f"{domain}/{IMPORT}")
+        path.write_bytes(plistlib.dumps(import_agent()))
+        _must("launchctl", "bootstrap", domain, str(path), tries=15)
+    else:
+        _unit_dir().mkdir(parents=True, exist_ok=True)
+        (_unit_dir() / f"{IMPORT}.service").write_text(import_unit(), encoding="utf-8")
+        _must("systemctl", "--user", "daemon-reload")
+        _must("systemctl", "--user", "enable", f"{IMPORT}.service")
+        _must("systemctl", "--user", "restart", f"{IMPORT}.service")
+        system.call("loginctl", "enable-linger")
+
+
+def finish_import() -> None:
+    if system.WINDOWS:
+        system.call("schtasks", "/Delete", "/TN", IMPORT, "/F")
+    elif system.MAC:
+        (_agent_dir() / f"{IMPORT}.plist").unlink(missing_ok=True)
+    else:
+        system.call("systemctl", "--user", "disable", f"{IMPORT}.service")
+        (_unit_dir() / f"{IMPORT}.service").unlink(missing_ok=True)
+        system.call("systemctl", "--user", "daemon-reload")
+
+
+def stop_import() -> None:
+    if system.WINDOWS:
+        system.call("schtasks", "/End", "/TN", IMPORT)
+    elif system.MAC:
+        system.call("launchctl", "bootout", f"gui/{os.getuid()}/{IMPORT}")
+    else:
+        system.call("systemctl", "--user", "stop", f"{IMPORT}.service")
+    finish_import()
+
+
+UNITS = Path("/etc/systemd/system")
+EARLY = 1
+
+
+def _before(time: str) -> str:
+    hour, minute = map(int, time.split(":"))
+    early = (hour * 60 + minute - EARLY) % (24 * 60)
+    return f"{early // 60:02}:{early % 60:02}"
+
+
+def alarm(time: str) -> dict[str, str]:
+    return {
+        f"{ALARM}.service": f"""[Unit]
+Description=savedddd: wake for the daily update
+
+[Service]
+Type=oneshot
+ExecStart=systemd-inhibit --what=sleep:idle --who=savedddd --why="The daily update is about to start" --mode=block sleep {(EARLY + 2) * 60}
+""",
+        f"{ALARM}.timer": f"""[Unit]
+Description=savedddd: wake for the daily update
+
+[Timer]
+OnCalendar=*-*-* {_before(time)}
+AccuracySec=1s
+WakeSystem=true
+
+[Install]
+WantedBy=timers.target
+""",
+    }
+
+
+def _as_admin(commands: list[list[str]], otherwise: str) -> None:
+    sudo = [] if os.getuid() == 0 else ["sudo"]
+    if sudo and not sys.stdin.isatty() and system.call("sudo", "-n", "true").returncode:
+        raise SystemExit(f"This needs your password. In your own terminal, run: {otherwise}")
+    for command in commands:
+        try:
+            failed = subprocess.run([*sudo, *command]).returncode
+        except OSError:
+            failed = True
+        if failed:
+            raise SystemExit(f"This did not work: {' '.join([*sudo, *command])}")
+
+
+def wake_timers() -> str | None:
+    values = re.findall(r"0x([0-9a-f]{8})", system.call("powercfg", "/q", "SCHEME_CURRENT", "SUB_SLEEP", "RTCWAKE").stdout)
+    return str(int(values[-2], 16)) if len(values) > 1 else None
+
+
+def _set_wake_timers(value: str) -> None:
+    for args in (("/setacvalueindex", "SCHEME_CURRENT", "SUB_SLEEP", "RTCWAKE", value), ("/setactive", "SCHEME_CURRENT")):
+        if system.call("powercfg", *args).returncode:
+            print("Windows did not let this change the power plan. Turn on Allow wake timers in the advanced power settings yourself.")
+            return
+
+
+def wake(time: str, lan: bool) -> None:
+    if system.WINDOWS:
+        _create_task(JOB, tasks(time, lan)[JOB])
+        _set_wake_timers("1")
+    elif system.MAC:
+        _as_admin([["pmset", "repeat", "wake", "MTWRFSU", f"{_before(time)}:00"]],
+                  f"sudo pmset repeat wake MTWRFSU {_before(time)}:00")
+    else:
+        if not shutil.which("systemd-inhibit"):
+            raise SystemExit("This needs systemd.")
+        with tempfile.TemporaryDirectory() as folder:
+            files = [Path(folder) / name for name in alarm(time)]
+            for path, text in zip(files, alarm(time).values(), strict=True):
+                path.write_text(text, encoding="utf-8")
+            _as_admin([["install", "-m", "644", *map(str, files), str(UNITS)], ["systemctl", "daemon-reload"],
+                       ["systemctl", "enable", f"{ALARM}.timer"], ["systemctl", "restart", f"{ALARM}.timer"]], "uv run savedddd wake")
+
+
+def unwake(time: str | None, timers: str | None) -> None:
+    if system.WINDOWS:
+        if time and daily_is_on():
+            _create_task(JOB, tasks(time, False)[JOB])
+        if timers and timers != "1":
+            _set_wake_timers(timers)
+    elif system.MAC:
+        _as_admin([["pmset", "repeat", "cancel"]], "sudo pmset repeat cancel")
+    else:
+        names = [f"{UNITS}/{name}" for name in alarm("12:00")]
+        _as_admin([["systemctl", "disable", "--now", f"{ALARM}.timer"], ["rm", "-f", *names], ["systemctl", "daemon-reload"]],
+                  f"sudo systemctl disable --now {ALARM}.timer; sudo rm -f {' '.join(names)}")

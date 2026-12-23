@@ -10,13 +10,13 @@ Download this project. On a Mac, keep it out of Documents, Desktop and Downloads
    - Mac and Linux: `bash install.sh`
    - Windows: `powershell -ExecutionPolicy Bypass -File install.ps1`
 2. `claude auth login`
-3. Connect Google Drive at https://claude.ai/settings/connectors
+3. For daily updates, connect Google Drive at https://claude.ai/settings/connectors
 4. `uv run savedddd setup`
 5. [Set up the Instagram exports](instagram-export.md).
 6. `uv run savedddd doctor`
 7. `uv run savedddd schedule`
 8. `uv run savedddd connect`
-9. [Import your older posts](first-import.md).
+9. [Import your older posts](first-import.md), if you want them.
 
 Then open http://127.0.0.1:8420
 
@@ -38,14 +38,15 @@ Start each with `uv run savedddd`.
 | Command | Does |
 |---|---|
 | `doctor` | Checks everything, and how to fix it |
-| `setup` | Changes where posts come from |
+| `setup` | Changes where posts come from. `--posts older` for one import, `new` for daily updates only, or `both`. `--background yes` or `no` for how imports run |
 | `daily` | Updates now |
-| `ingest FILE`, then `run` | Imports an export you downloaded |
+| `ingest FILE`, then `run` | Imports an export you downloaded. `run --here` stays in this window, `run --stop` stops one in the background |
 | `schedule` | Starts the website and daily update. `--time 18:30`, which the Config page can also change, `--remove` to undo |
+| `wake` | Wakes this computer from sleep for the daily update. `--remove` to undo |
 | `connect` | Adds the library to Claude Code and the Claude desktop app. `--remove` to undo |
 | `web` | Runs the website by hand |
 
-In the background these run as `savedddd-daily` and `savedddd-website`. In your AI tool, the library is `savedddd-mcp`.
+In the background these run as `savedddd-daily` and `savedddd-website`, and an import as `savedddd-import` until it is done. In your AI tool, the library is `savedddd-mcp`.
 
 ## Use it from your AI
 
@@ -74,18 +75,18 @@ Your AI can change tags, but it cannot delete posts. The website's MCP page has 
 |---|---|
 | `instagram_saved` | `all`, or one collection's name |
 | `instagram_sender` | Instead, for DMs: the profile name of the account that sends you posts |
+| `posts` | `older`, `new` or `both` |
+| `background` | `true` to run imports in the background, `false` to run them in a window |
+| `since` | With `new`: the day it started. Posts saved before it are left out |
 
-## Update
+## Wake for the daily update
 
-`uv run update.py`
+If the computer is asleep or off, the daily update runs when it is next on. To wake it from sleep at the right time instead, run `uv run savedddd wake`. The Config page shows this too.
 
-Your posts, videos, collections, tags and settings stay as they are. The update:
+| System | What it does | Password |
+|---|---|---|
+| Windows | Lets the daily task wake the computer, and turns on wake timers in the power plan. Follows the time if you change it | No |
+| Mac | Sets a repeating wake with `pmset`, one minute early. Replaces any other repeating `pmset` schedule | Yes |
+| Linux | Adds a system timer, `savedddd-wake`, one minute early | Yes |
 
-1. Stops if posts are being downloaded or processed.
-2. Backs up the library and settings to `data/backups`. It keeps the last 3. Videos and pictures are never touched, so they are not copied.
-3. Swaps the program files and packages.
-4. Checks every post is still there, then starts the website and daily update again.
-
-If a step fails, it puts the old version back. On Windows, quit any AI app that uses the library first, and use PowerShell.
-
-If you changed the code, it lists those files and stops. `uv run update.py --replace` carries on and keeps your versions in the backup.
+It cannot start a computer that is shut down. Keep a laptop plugged in with the lid open. On Mac and Linux, run it again after changing the daily time.

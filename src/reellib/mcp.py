@@ -1,7 +1,3 @@
-"""MCP over the library: the simple tools (/mcp), or those plus Python (/mcp/full).
-
-Stateless streamable HTTP: one JSON-RPC message in, one JSON response out.
-"""
 import json
 import sys
 import urllib.error
@@ -46,7 +42,6 @@ lib.text(id) -> {caption, transcript, screen}
 lib.collection(title, ids) -> link to a web page of those posts, in order
 post = {id, date, creator, summary, topics, keywords, url}""", {"code": S}, ["code"], read_only=False)
 
-# run needs the sandbox; without it, both addresses offer the simple tools
 MODES = {"/mcp": TOOLS, "/mcp/full": [*TOOLS, RUN] if sandbox.works() else TOOLS}
 
 
@@ -69,7 +64,6 @@ def _whole(value, message: str) -> int:
 
 
 def _check(tools: list, name: str, given: dict) -> dict:
-    """The tool's options, ready to use. Anything wrong is explained in words the AI can act on."""
     tool = next((t for t in tools if t["name"] == name), None)
     if not tool:
         raise ValueError(f'There is no tool called "{name}". Use {_list([t["name"] for t in tools])}.')
@@ -141,7 +135,6 @@ def handle(msg: dict, base: str, mode: str) -> dict | None:
 
 
 def stdio(url: str) -> None:
-    """Pass messages between an app that starts MCP servers as programs, such as Claude Desktop, and the website."""
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(newline="\n")
     for line in sys.stdin:

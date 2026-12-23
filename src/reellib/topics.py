@@ -1,8 +1,3 @@
-"""Tags: the topics the AI has picked from this library's own posts, and the user's rules for them.
-
-Nothing is built in. The first batch of posts sets the first topics and later batches reuse or add to them.
-Rules live in the library's own database (tag_rules). use is the name to write instead, or empty for a blocked tag.
-"""
 import json
 import re
 from collections import Counter
@@ -10,14 +5,13 @@ from collections.abc import Callable
 
 from .db import connect
 
-KNOWN = 100  # topics shown to the AI with each batch
+KNOWN = 100
 LISTED = 100
 MAX_NAME = 60
 ACTIONS = ("list", "rename", "add", "remove", "block", "reset")
 
 
 def fold(tag: str) -> str:
-    """What spellings of one tag share: Home Lab, home-lab and Homelab are all homelab."""
     text = " ".join(str(tag).split()).casefold()
     return re.sub(r"[^\w#+>]|_", "", text.replace("&", "and")) or text
 
@@ -30,7 +24,6 @@ def _unique(tags) -> list[str]:
 
 
 class Tags:
-    """Every topic in the library and every rule, as they are now."""
 
     def __init__(self, con):
         self.rules = {r["tag"]: dict(r) for r in con.execute("SELECT * FROM tag_rules ORDER BY rowid")}
@@ -48,7 +41,6 @@ class Tags:
         return [r["use"] for key, r in self.rules.items() if r["use"] and fold(r["use"]) == key]
 
     def known(self) -> list[str]:
-        """Topics for the AI to reuse: the user's own first, then the most used."""
         return _unique([*self.added(), *(t for t, _ in self.counts.most_common())])[:KNOWN]
 
     def topic(self, tag: str) -> str:
@@ -56,7 +48,6 @@ class Tags:
         return self.rules.get(key, {}).get("use") or self.spelling.get(key) or " ".join(str(tag).split())
 
     def topics(self, tags, by_hand: bool = False) -> list[str]:
-        """Blocked tags are dropped, unless the user typed them in by hand."""
         return _unique(self.topic(t) for t in tags if fold(t) and (by_hand or not self._blocks(t)))
 
     def keywords(self, tags, by_hand: bool = False) -> list[str]:
@@ -76,10 +67,7 @@ class Tags:
         return bool(rule) and not rule["use"]
 
 
-# ---------- changes the user asks for ----------
-
 def edit(action: str, tag: str = "", to: str = "", ids: list[int] | None = None) -> str:
-    """Do one of ACTIONS and say what happened."""
     if action not in ACTIONS:
         raise ValueError(f"action must be one of: {', '.join(ACTIONS)}.")
     tag, to = (" ".join(value.split()) for value in (tag, to))
@@ -99,7 +87,7 @@ def edit(action: str, tag: str = "", to: str = "", ids: list[int] | None = None)
     con = connect()
     try:
         with con:
-            con.execute("BEGIN IMMEDIATE")  # the daily update may be tagging at the same time
+            con.execute("BEGIN IMMEDIATE")
             tags = Tags(con)
             if action == "list":
                 return _list(con, tags, tag)
@@ -124,7 +112,6 @@ def _save(con, rules: dict) -> None:
 
 
 def _change(con, change: Callable, ids: list[int] | None = None) -> int:
-    """Run change(topics, keywords) on these posts, or all of them. Returns how many are different."""
     changed = 0
     for row in con.execute("SELECT rowid AS id, topics, keywords FROM reels WHERE topics IS NOT NULL OR keywords IS NOT NULL").fetchall():
         if ids is not None and row["id"] not in ids:
@@ -145,7 +132,6 @@ def _check_ids(con, ids: list[int]) -> None:
 
 def _rename(con, tags: Tags, tag: str, to: str) -> str:
     key, target, rules = fold(tag), fold(to), tags.rules
-    # Keywords are for exact searches, so merging two topics leaves them alone.
     keywords = key == target or all(fold(t) != key for t in tags.counts)
     for rule in rules.values():
         if rule["use"] and fold(rule["use"]) in (key, target):
@@ -182,7 +168,6 @@ def _remove(con, tags: Tags, tag: str, ids: list[int] | None, block: bool) -> st
     if ids:
         _check_ids(con, ids)
     elif block:
-        # Names that were merged into this one are blocked with it.
         for rule in rules.values():
             if rule["use"] and fold(rule["use"]) == key:
                 rule["use"] = None

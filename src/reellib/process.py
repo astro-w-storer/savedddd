@@ -17,7 +17,7 @@ IMAGE_EXT = {".jpg", ".jpeg", ".webp", ".png"}
 WHISPER_MODEL = "large-v3"
 EMBED_MODEL = "BAAI/bge-m3"
 BATCH = 40
-FIRST_BATCH = 50  # posts read together to set the first topics
+FIRST_BATCH = 50
 FRAMES_PER_VIDEO = 8
 MIN_FRAMES = 4
 MAX_IMAGES = 20
@@ -69,8 +69,6 @@ def _split(files: list[Path]) -> tuple[list[Path], list[Path]]:
             [f for f in files if f.suffix.lower() in IMAGE_EXT and f.stem != "thumb"])
 
 
-# ---------- transcription ----------
-
 def _audio(v: Path):
     import numpy as np
     raw = subprocess.run(
@@ -99,8 +97,6 @@ def transcribe(row, videos: list[Path]) -> str:
             parts.append(text)
     return "\n\n".join(parts)
 
-
-# ---------- frames + OCR ----------
 
 def _duration(v: Path) -> float:
     import av
@@ -163,7 +159,7 @@ def ocr(images: list[Path]) -> str:
     lines, keys = [], []
     for im in images:
         result = _model("ocr")(str(im))
-        for text, score in zip(result.txts or [], result.scores or []):
+        for text, score in zip(result.txts or [], result.scores or [], strict=False):
             text = text.strip()
             key = _norm(text)
             if score < 0.8 or len(key) < 3 or any(key in k for k in keys):
@@ -172,8 +168,6 @@ def ocr(images: list[Path]) -> str:
             lines = [l for l in lines if _norm(l) not in key] + [text]
     return "\n".join(lines)
 
-
-# ---------- embeddings + topics ----------
 
 def _embed_text(row) -> str:
     parts = [row["caption"], row["transcript"], row["ocr_text"]]
@@ -229,8 +223,6 @@ def store_embedding(con, code: str, vec) -> None:
                 (rowid, np.asarray(vec, dtype=np.float32).tobytes()))
 
 
-# ---------- per-item local stage ----------
-
 def extract_one(con, row) -> None:
     code, t0 = row["shortcode"], time.time()
     files = _media(row)
@@ -259,8 +251,6 @@ def to_extract(con, limit: int | None = None):
     ).fetchall()
 
 
-# ---------- tagging ----------
-
 def _clip(s: str | None, n: int) -> str:
     return re.sub(r"\s+", " ", s or "").strip()[:n]
 
@@ -273,7 +263,6 @@ def _json(text: str):
 
 
 def topics_note(tags: Tags, with_topics: bool) -> str:
-    """What the AI is told about this library's topics so far."""
     known, blocked = tags.known(), tags.blocked()
     lines = []
     if with_topics:
@@ -306,7 +295,6 @@ def to_tag(con, limit: int | None = None):
 
 
 def batch_size(con) -> int:
-    """The first batch waits for more posts, so the first topics come from a fair sample of the library."""
     started = con.execute("SELECT 1 FROM reels WHERE tagged_at IS NOT NULL LIMIT 1").fetchone()
     return BATCH if started else FIRST_BATCH
 
@@ -334,7 +322,7 @@ def tag(con, rows) -> dict:
         missing = []
         with con:
             con.execute("BEGIN IMMEDIATE")
-            tags = Tags(con)  # read again: the user may have changed a rule while the AI was working
+            tags = Tags(con)
             for r in batch:
                 t = result.get(r["shortcode"])
                 if not t or not t.get("k"):
@@ -358,8 +346,6 @@ def tag(con, rows) -> dict:
         print(f"[tag] +{len(batch) - len(missing)} tagged, tokens so far {stats['tokens']}", flush=True)
     return stats
 
-
-# ---------- orchestration ----------
 
 def process(limit: int | None = None) -> dict:
     con = connect()
@@ -413,8 +399,6 @@ def run(delay: float) -> dict:
         t.join()
     return stats
 
-
-# ---------- taxonomy ----------
 
 TAXONOMY_PROMPT = """Below are one-line descriptions of {n} saved social media posts from one person's library.
 They are pre-grouped locally by similarity; group sizes show where the library is dense.

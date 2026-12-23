@@ -31,7 +31,7 @@ BACKUPS = DATA / "backups"
 ARCHIVE = "https://github.com/astro-w-storer/savedddd/archive/refs/{}.tar.gz"
 PORT = 8420
 KEEP = 3
-PRIVATE = {"data", "config.toml", ".venv", ".git"}  # an update never writes to these
+PRIVATE = {"data", "config.toml", ".venv", ".git"}
 WINDOWS = os.name == "nt"
 PROGRAM = ROOT / ".venv" / ("Scripts/savedddd.exe" if WINDOWS else "bin/savedddd")
 
@@ -42,7 +42,7 @@ class Problem(Exception):
 
 def run(*args) -> None:
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
-    if WINDOWS:  # as in install.ps1
+    if WINDOWS:
         env.setdefault("UV_PYTHON_INSTALL_DIR", str(Path.home() / ".local/share/uv/python"))
     if subprocess.run([str(a) for a in args], cwd=ROOT, env=env).returncode:
         raise Problem(f"This did not work: {' '.join(Path(str(a)).name for a in args)}")
@@ -67,10 +67,7 @@ def number(text: str) -> tuple[int, ...]:
     return tuple(map(int, re.findall(r"\d+", text)))
 
 
-# ---------- the new version ----------
-
 def download(ref: str, folder: Path) -> Path:
-    """Get one version of the project. Returns its folder."""
     folder.mkdir()
     packed = folder / "project.tar.gz"
     with urllib.request.urlopen(ARCHIVE.format(ref), timeout=60) as reply, packed.open("wb") as f:
@@ -89,7 +86,6 @@ def files(folder: Path) -> dict[str, bytes]:
 
 
 def edited(release: Path) -> list[str]:
-    """Files that differ from the release they came from, so the user has changed them."""
     shipped = files(release)
     here = {name: (ROOT / name).read_bytes() for name in shipped if (ROOT / name).is_file()}
     here |= {f"src/{name}": body for name, body in files(ROOT / "src").items()}
@@ -97,7 +93,6 @@ def edited(release: Path) -> list[str]:
 
 
 def swap(new: Path, saved: Path) -> None:
-    """Put each file and folder of new in the project, after copying the old one to saved."""
     saved.mkdir()
     for item in new.iterdir():
         copy(ROOT / item.name, saved / item.name)
@@ -116,10 +111,7 @@ def copy(source: Path, target: Path) -> None:
         shutil.copy2(source, target)
 
 
-# ---------- the library ----------
-
 def counts() -> dict[str, int]:
-    """How many posts, collections and tag rules there are. Fails if the library is damaged."""
     if not (DATA / "library.db").exists():
         return {}
     con = sqlite3.connect(DATA / "library.db")
@@ -157,17 +149,15 @@ def restore_library(folder: Path) -> None:
             shutil.copy2(folder / path.name, path)
 
 
-# ---------- background jobs ----------
-
 def claim() -> sqlite3.Connection:
-    """Keep the daily update out. It uses the same lock."""
     DATA.mkdir(parents=True, exist_ok=True)
     lock = sqlite3.connect(DATA / "update.lock", timeout=1, isolation_level=None)
     try:
         lock.execute("BEGIN EXCLUSIVE")
     except sqlite3.OperationalError:
         lock.close()
-        raise Problem("Posts are being downloaded or processed. Try again when that has finished.") from None
+        hint = " To stop the import and carry on with it later, run: uv run savedddd run --stop" if (DATA / "importing").exists() else ""
+        raise Problem(f"Posts are being downloaded or processed. Try again when that has finished.{hint}") from None
     return lock
 
 
@@ -180,12 +170,11 @@ def website_is_up() -> bool:
 
 
 def stop_jobs() -> dict | None:
-    """Stop the website and the daily update. Returns how they were set up."""
     path = DATA / "schedule.json"
     jobs = json.loads(path.read_text("utf-8")) if path.exists() else None
     if jobs:
         run(PROGRAM, "schedule", "--remove")
-        path.write_text(json.dumps(jobs), encoding="utf-8")  # so running this again still knows, if it is cut short
+        path.write_text(json.dumps(jobs), encoding="utf-8")
     return jobs
 
 
@@ -201,8 +190,6 @@ def start_jobs(jobs: dict | None) -> None:
     if jobs:
         run(PROGRAM, "schedule", "--time", jobs["time"], *(["--lan"] if jobs["lan"] else []))
 
-
-# ---------- all of it ----------
 
 def update(replace: bool = False) -> None:
     old = version((ROOT / "pyproject.toml").read_text("utf-8"))

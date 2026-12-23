@@ -1,10 +1,11 @@
-"""Setup commands: settings, models, checks, the daily job and connecting Claude."""
 import json
 import os
 import re
 import shutil
 import sys
+import time as clock
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 from . import ai, config, service, system
@@ -12,14 +13,17 @@ from .db import DATA, ROOT
 from .service import PORT, PROGRAM
 
 MCP_NAME = "savedddd-mcp"
-SCHEDULE = DATA / "schedule.json"  # update.py reads this to set the jobs up again
+SCHEDULE = DATA / "schedule.json"
+WAKE = service.WAKE
+IMPORTING = DATA / "importing"
 
 
-# ---------- settings ----------
-
-def setup(dms: str | None, saved: str | None) -> None:
+def setup(dms: str | None, saved: str | None, posts: str | None = None, background: bool | None = None) -> None:
     if dms and saved:
         raise SystemExit("Choose --dms or --saved, not both.")
+    now = config.source()
+    if (posts or background is not None) and not dms and not saved and (now["type"] == "saved" or now["name"]):
+        dms, saved = (now["name"], None) if now["type"] == "messages" else (None, now["name"] or "all")
     if not dms and not saved:
         if not sys.stdin.isatty():
             raise SystemExit("Say where posts come from: --dms ACCOUNT, --saved all, or --saved COLLECTION")
@@ -27,9 +31,22 @@ def setup(dms: str | None, saved: str | None) -> None:
             dms = input("Profile name of the account that sends you the posts: ").strip()
         else:
             saved = input("Collection name, or Enter for everything: ").strip() or "all"
+        if not posts:
+            answer = input("Get posts you have already saved (1), only new ones from today (2), or both (3)? ").strip()
+            posts = {"1": "older", "2": "new"}.get(answer, "both")
+        if posts != "new" and background is None:
+            background = input("Run the import in the background, so you can close the window? It keeps this computer awake until it is done. [y/n] ").strip().lower() in ("y", "yes")
     key, value = ("instagram_sender", dms.strip().lstrip("@")) if dms else ("instagram_saved", saved.strip())
-    config.PATH.write_text(f"{key} = {json.dumps(value, ensure_ascii=False)}\n", encoding="utf-8")
+    posts = posts or config.posts()
+    settings = {key: value, "posts": posts}
+    if posts == "new":
+        settings["since"] = config.since() or date.today().isoformat()
+    if (background := config.background() if background is None else background) is not None:
+        settings["background"] = background
+    config.PATH.write_text("".join(f"{k} = {json.dumps(v, ensure_ascii=False)}\n" for k, v in settings.items()), encoding="utf-8")
     print(f"Saved {config.PATH}")
+    if SCHEDULE.exists():
+        print("To use this in the background too, run: uv run savedddd schedule --time " + json.loads(SCHEDULE.read_text("utf-8"))["time"])
 
 
 def models() -> None:
@@ -41,14 +58,58 @@ def models() -> None:
 
 
 def upgrade() -> None:
-    """update.py runs this in the new version, on the library from the old one. One-off changes to the library go here."""
     from .db import connect
-    connect().close()  # adds any new tables and columns
+    connect().close()
     if config.PATH.exists() and not _has_models():
         models()
 
 
-# ---------- checks ----------
+def start_import() -> None:
+    from .sync import waiting
+    if IMPORTING.exists() and system.updating(DATA):
+        print("The import is already running. It includes anything you have just added.")
+        return
+    if system.updating(DATA):
+        raise SystemExit("Another update is running. Try again when it has finished.")
+    if not waiting():
+        print("Nothing is waiting to be imported.")
+        return
+    IMPORTING.touch()
+    try:
+        service.start_import()
+    except SystemExit:
+        service.stop_import()
+        IMPORTING.unlink(missing_ok=True)
+        raise
+    end = clock.monotonic() + 90
+    while IMPORTING.exists() and not system.updating(DATA):
+        if clock.monotonic() > end:
+            stop_import()
+            raise SystemExit("The import did not start in the background. To run it in this window instead: uv run savedddd run --here")
+        clock.sleep(0.5)
+    print("The import is running in the background. You can close this window.\n"
+          "It keeps this computer awake until it is done, and carries on after a restart. Keep a laptop plugged in with the lid open.\n"
+          f"Progress: http://127.0.0.1:{PORT}\nTo stop it: uv run savedddd run --stop")
+
+
+def import_job(delay: float) -> None:
+    from .sync import until_done
+    while not system.only_update(DATA):
+        clock.sleep(30)
+    system.stay_awake()
+    until_done(delay)
+    IMPORTING.unlink(missing_ok=True)
+    service.finish_import()
+
+
+def stop_import() -> None:
+    if not IMPORTING.exists():
+        print("No import is running in the background.")
+        return
+    service.stop_import()
+    IMPORTING.unlink(missing_ok=True)
+    print("Stopped the import. Finished posts are kept. To carry on: uv run savedddd run")
+
 
 def _has_models() -> bool:
     from faster_whisper import download_model
@@ -94,21 +155,27 @@ def doctor() -> None:
         ("Models", _has_models(), "Run: uv run savedddd models"),
         (f"Source: {source}" if source else "Source", bool(source), "Run: uv run savedddd setup"),
     ]
+    older = "When Instagram emails you the export, see docs/first-import.md"
+    first = {"older": older, "new": "Wait for the first daily update", "both": f"Wait for the first daily update. For older posts: {older[0].lower()}{older[1:]}"}
     later = [
-        (f"Posts imported: {posts}", posts > 0, "Run: uv run savedddd daily. For older posts see docs/first-import.md"),
+        (f"Posts imported: {posts}", posts > 0, first[config.posts()]),
         ("Daily update", service.daily_is_on(), "Run: uv run savedddd schedule"),
         ("Website", _website(), "Run: uv run savedddd schedule, or uv run savedddd web"),
         ("Library in Claude", up(MCP_NAME), "Run: uv run savedddd connect. Not needed if you use another AI tool"),
     ]
+    if not config.daily():
+        needed = [row for row in needed if row[0] != "Google Drive connector"]
+        later = [row for row in later if row[0] != "Daily update"]
     for title, rows in (("Needed", needed), ("Next steps", later)):
         print(title)
         for name, good, fix in rows:
             print(f"  ok   {name}" if good else f"  TODO {name}\n       {fix}")
+    if not all(good for _, good, _ in needed + later):
+        print("\nOr open this folder in your AI tool and paste this:\n"
+              "  Read AGENTS.md, run \"uv run savedddd doctor\", and help me fix each TODO. Ask me before you change or delete anything in my library.")
     if not all(good for _, good, _ in needed):
         raise SystemExit(1)
 
-
-# ---------- daily job and website ----------
 
 def _is_time(value: str) -> bool:
     return bool(re.fullmatch(r"([01]?\d|2[0-3]):[0-5]\d", value))
@@ -120,15 +187,13 @@ def _save_schedule(time: str, lan: bool) -> None:
 
 
 def daily_time() -> str | None:
-    """When the daily update runs, or None if it is not set up."""
-    return json.loads(SCHEDULE.read_text("utf-8"))["time"] if SCHEDULE.exists() else None
+    return json.loads(SCHEDULE.read_text("utf-8"))["time"] if SCHEDULE.exists() and config.daily() else None
 
 
 def move_daily(time: str) -> str | None:
-    """Change when the daily update runs. Returns what is in the way, if anything."""
     if not _is_time(time):
         raise ValueError("time must look like 12:00")
-    if not SCHEDULE.exists():
+    if not daily_time():
         return "The daily update is not set up yet. In the savedddd folder, run: uv run savedddd schedule"
     if system.updating(DATA):
         return "Posts are being added right now. Try again when that has finished."
@@ -142,9 +207,13 @@ def schedule(time: str = "12:00", lan: bool = False) -> None:
     if not _is_time(time):
         raise SystemExit("--time must look like 12:00")
     config.required_source()
-    service.start(time, lan)
+    service.start(time, lan, config.daily())
     _save_schedule(time, lan)
-    print(f"Updates run daily at {time}, or when this computer is next on.\nWebsite: http://127.0.0.1:{PORT}")
+    print(f"Updates run daily at {time}, or when this computer is next on." if config.daily()
+          else "There are no daily updates. To add them: uv run savedddd setup --posts both")
+    print(f"Website: http://127.0.0.1:{PORT}")
+    if wake_time() not in (None, time):
+        print("This computer still wakes for the old time. To change it: uv run savedddd wake")
 
 
 def unschedule() -> None:
@@ -153,15 +222,50 @@ def unschedule() -> None:
     print("Removed the daily update and the website service. Your library is untouched.")
 
 
-# ---------- Claude ----------
+def wake_time() -> str | None:
+    if not WAKE.exists():
+        return None
+    return daily_time() if system.WINDOWS else json.loads(WAKE.read_text("utf-8"))["time"]
+
+
+def wake() -> None:
+    time = daily_time()
+    if not time:
+        raise SystemExit("There is no daily update to wake for. Set it up with: uv run savedddd setup --posts both, then: uv run savedddd schedule")
+    was = json.loads(WAKE.read_text("utf-8")) if WAKE.exists() else {}
+    if system.WINDOWS:
+        was = {"timers": was.get("timers") or service.wake_timers()}
+        WAKE.write_text(json.dumps(was), encoding="utf-8")
+    try:
+        service.wake(time, json.loads(SCHEDULE.read_text("utf-8"))["lan"])
+    except SystemExit:
+        if system.WINDOWS:
+            WAKE.unlink()
+        raise
+    WAKE.write_text(json.dumps({**was, "time": time}), encoding="utf-8")
+    print(f"This computer wakes from sleep for the daily update at {time}. It cannot start one that is shut down.\n"
+          "Keep a laptop plugged in with the lid open. To undo this: uv run savedddd wake --remove")
+
+
+def unwake() -> None:
+    if not WAKE.exists():
+        print("This computer is not set to wake for savedddd.")
+        return
+    was = json.loads(WAKE.read_text("utf-8"))
+    WAKE.unlink()
+    try:
+        service.unwake(daily_time(), was.get("timers"))
+    except SystemExit:
+        WAKE.write_text(json.dumps(was), encoding="utf-8")
+        raise
+    print("This computer no longer wakes for the daily update.")
+
 
 def desktop_configs() -> list[Path]:
-    """Settings files of the Claude Desktop apps on this computer. The app makes one when it first opens."""
     name = "claude_desktop_config.json"
     if system.MAC:
         folders = [Path.home() / "Library/Application Support/Claude"]
     elif system.WINDOWS:
-        # It has moved between versions, and Windows can redirect each place into the app's own package folder.
         roaming, local = Path(os.environ["APPDATA"]), Path(os.environ["LOCALAPPDATA"])
         own = [p / "LocalCache" for p in local.glob("Packages/Claude_*")]
         folders = [f / "Claude" for f in (roaming, *(p / "Roaming" for p in own))]
@@ -213,7 +317,6 @@ def connect() -> None:
 
 
 def disconnect() -> None:
-    """Undo connect(). Leaves other servers, and a copy of the library in another folder, alone."""
     if (claude := system.claude()) and not system.call(claude, "mcp", "get", MCP_NAME).returncode:
         done = system.call(claude, "mcp", "remove", "--scope", "user", MCP_NAME)
         if done.returncode:

@@ -1,9 +1,6 @@
-# Installs everything savedddd needs on Windows. Safe to run again.
-# Usage: powershell -ExecutionPolicy Bypass -File install.ps1 [-Yes] [-NoModels]
 param([switch]$Yes, [switch]$NoModels)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-# The desktop app's Code tab cannot share files it puts in AppData, so keep Python outside it.
 if (-not $env:UV_PYTHON_INSTALL_DIR) { $env:UV_PYTHON_INSTALL_DIR = Join-Path $HOME '.local\share\uv\python' }
 $env:Path = (Join-Path $HOME '.local\bin') + [IO.Path]::PathSeparator + $env:Path
 

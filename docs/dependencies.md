@@ -8,7 +8,6 @@ Everything savedddd uses, and what it costs in Claude tokens.
 - [What you will use](#what-you-will-use)
 - [What your computer does instead](#what-your-computer-does-instead)
 - [Dependencies](#dependencies)
-- [What leaves your computer](#what-leaves-your-computer)
 - [How this was measured](#how-this-was-measured)
 
 ## Why not just say "Claude, here are my reels"?
@@ -112,7 +111,7 @@ About 7 GB, downloaded once.
 | Account | Why |
 |---|---|
 | Claude, on a paid plan | Summaries, tags and the Google Drive connector |
-| Google | Instagram sends its exports to your Google Drive |
+| Google | Only for daily updates. Instagram sends its exports to your Google Drive |
 | Instagram | Your saved posts |
 
 ### Font
@@ -120,41 +119,6 @@ About 7 GB, downloaded once.
 [DM Sans](https://github.com/googlefonts/dm-fonts), on the website, is the only work by others that comes with savedddd. It stays under its own licence, the [SIL Open Font License 1.1](../src/reellib/fonts/OFL.txt).
 
 Everything else above is downloaded from its makers when you install, under their licences. savedddd does not include or change it.
-
-## Where everything goes
-
-| What | Size | Where |
-|---|---|---|
-| The program, your posts, tags and settings | 10 MB a post | The `savedddd` folder. Your library is in `data`, your settings in `config.toml` |
-| Python packages | 2.2 GB | `.venv` in the `savedddd` folder |
-| Python, and uv's download cache | 0.4 GB, plus up to 2 GB of cache | Home folder: `.local/share/uv` and `.cache/uv`. On Windows the cache is `AppData\Local\uv` |
-| Speech and search models | 7 GB | Home folder: `.cache/huggingface`. Other AI programs can share it |
-| uv and Claude Code | | Home folder: `.local` |
-| Background jobs | | Linux: `.config/systemd/user`. Mac: `Library/LaunchAgents`. Windows: Task Scheduler |
-
-`uv cache clean` frees the download cache at any time.
-
-## Remove it
-
-In the `savedddd` folder, run `uv run uninstall.py`. It says what it will remove and asks first. On Windows, quit any AI app that uses the library before you start.
-
-| | Removed | Kept |
-|---|---|---|
-| `uv run uninstall.py` | The website, daily update, link to your AI app, packages and models | **Your library**, so you can install again later |
-| With `--keep-models` | The same, without the models | The models too, if another program uses them |
-| With `--delete-library` | Everything, with **every post you saved**. This cannot be undone | Nothing |
-
-uv and Claude Code stay, because you may use them for something else. In Instagram, stop the daily export. In Google Drive, delete the old exports.
-
-## What leaves your computer
-
-| Goes to | What |
-|---|---|
-| Claude | For each post: its creator and the clipped text above. For each daily check: a search of your Google Drive for new exports |
-| Instagram | Requests for each public post, without logging in |
-| Hugging Face, ModelScope, PyPI, PyTorch, GitHub | Downloads of models and packages. Nothing about your posts |
-
-Videos, pictures, full transcripts and the search index stay on your computer. When you ask your AI about your posts, it sees the ones it finds.
 
 ## How this was measured
 

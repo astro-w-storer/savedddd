@@ -1,9 +1,9 @@
-"""Personal settings, read from config.toml."""
 import tomllib
 
 from .db import ROOT
 
 PATH = ROOT / "config.toml"
+POSTS = ("older", "new", "both")
 
 
 def _get(key: str, default: str = "") -> str:
@@ -11,10 +11,25 @@ def _get(key: str, default: str = "") -> str:
 
 
 def source() -> dict:
-    """Where saved posts come from: DMs from one account, or the Saved list (name is a collection, or empty for all)."""
     if saved := _get("instagram_saved"):
         return {"type": "saved", "name": "" if saved.lower() == "all" else saved}
     return {"type": "messages", "name": _get("instagram_sender")}
+
+
+def posts() -> str:
+    return found if (found := _get("posts")) in POSTS else "both"
+
+
+def daily() -> bool:
+    return posts() != "older"
+
+
+def since() -> str:
+    return _get("since") if posts() == "new" else ""
+
+
+def background() -> bool | None:
+    return {"True": True, "False": False}.get(_get("background"))
 
 
 def required_source() -> dict:

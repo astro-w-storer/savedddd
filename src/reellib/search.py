@@ -9,7 +9,6 @@ from .process import embed
 RRF_K = 60
 MIN_GAP = 0.12
 STOP = set("a an and are as at be by do for from how i in is it me my of on or that the this to what when which with you your".split())
-# Question words say nothing about the topic, and pull every post closer together.
 FILLER = STOP | set("about any anything can could did find give had has have i'm i've im ive me please saved show some something tell "
                     "there us was were would".split())
 _lock = threading.Lock()
@@ -19,7 +18,6 @@ LEAD = re.compile(r"\b(?:(?:did|have|had|do) i (?:saved?|have)|i(?:'ve| have)? s
 
 
 def _topic(query: str) -> str:
-    """The query without its filler words, or all of it if nothing else is left."""
     lead = LEAD.sub(" ", " ".join(query.replace("\u2019", "'").split()))
     return " ".join(w for w in re.findall(r"[\w'+#.-]+", lead) if w.lower().strip(".") not in FILLER) or query
 
@@ -53,10 +51,6 @@ def rank(query: str, k: int = 50) -> list[tuple[int, float]]:
 
 
 def strong(query: str) -> set[int]:
-    """Rows worth showing: every word typed is in the post, or the meaning is clearly closer than usual.
-
-    Raw distances are not comparable between queries, so closeness is measured from each query's median.
-    """
     query = _topic(query)
     with _lock:
         vec = np.asarray(embed([query])[0], dtype=np.float32)
@@ -65,7 +59,6 @@ def strong(query: str) -> set[int]:
     try:
         near = con.execute("SELECT rowid, distance FROM reels_vec WHERE embedding MATCH ? AND k = 4096",
                            (vec.tobytes(),)).fetchall()
-        # Posts with almost no text sit close to every query.
         empty = {r[0] for r in con.execute(
             "SELECT rowid FROM reels WHERE length(coalesce(caption,'') || coalesce(transcript,'') || coalesce(ocr_text,'')) < 20")}
         match = " AND ".join(f'"{w}"*' if len(w) > 3 else f'"{w}"' for w in words)

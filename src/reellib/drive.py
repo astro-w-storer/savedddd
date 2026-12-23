@@ -1,4 +1,3 @@
-"""Find and download new Instagram exports in Google Drive."""
 from pathlib import Path
 
 from .ai import TOOL, use_drive
@@ -15,7 +14,6 @@ SAVED_FILES = "(title contains 'saved_posts' or title contains 'saved_collection
 
 
 def exports(match: str, after: str | None, done) -> tuple[list[tuple[dict, Path]], list[dict], int]:
-    """Download export files that fit match and are not in done. Returns (file, path) pairs, missed files, tokens."""
     query = (f"{match} and (mimeType = 'application/json' or mimeType = 'text/html')"
              + (f" and modifiedTime > '{after}'" if after else ""))
     skip = f" Skip these ids: {', '.join(done)}." if done else ""
@@ -41,7 +39,6 @@ def exports(match: str, after: str | None, done) -> tuple[list[tuple[dict, Path]
 
 
 def _keep(saved: dict, wanted: dict) -> dict:
-    """Keep complete files we asked for. Delete the rest."""
     good = {}
     for i, path in saved.items():
         if i in wanted and path.exists() and path.stat().st_size == int(wanted[i]["fileSize"]):

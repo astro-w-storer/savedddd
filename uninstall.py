@@ -17,7 +17,7 @@ import update
 from update import Problem
 
 MODELS = ("model/Systran/faster-whisper-large-v3", "model/BAAI/bge-m3")
-FILES = (".gitattributes", ".gitignore", "AGENTS.md", "CLAUDE.md", "LICENSE", "README.md", "SETUP.md", "docs", "install.ps1", "install.sh",
+FILES = (".gitattributes", ".github", ".gitignore", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "README.md", "SECURITY.md", "SETUP.md", "docs", "install.ps1", "install.sh",
          "pyproject.toml", "src", "uninstall.py", "update.py", "uv.lock", "__pycache__")
 LEFT = """
 Still to do by hand, if you want to:
@@ -27,7 +27,6 @@ Not removed, because other programs may use them: uv and Claude Code. uv cache c
 
 
 def attempt(what: str, *args) -> None:
-    """Do a step that should not stop the rest."""
     try:
         update.run(*args)
     except (Problem, OSError) as e:
@@ -44,7 +43,7 @@ def delete(path: Path) -> None:
 def plan(keep_models: bool, delete_library: bool) -> str:
     try:
         saved = f"{update.counts().get('reels', 0):,} posts"
-    except Exception:  # a damaged library must not stop someone removing it
+    except Exception:
         saved = "your posts"
     lines = ["This removes:", "  The website and the daily update", "  The link to your AI app", "  The Python packages, about 2 GB"]
     if not keep_models:
@@ -66,8 +65,12 @@ def agreed(delete_library: bool) -> bool:
 
 def remove(keep_models: bool = False, delete_library: bool = False) -> None:
     venv, scheduled = update.ROOT / ".venv", update.DATA / "schedule.json"
+    if (update.DATA / "importing").exists() and update.PROGRAM.exists():
+        attempt("the import", update.PROGRAM, "run", "--stop")
     lock = update.claim() if update.DATA.exists() else None
     try:
+        if (update.DATA / "wake.json").exists() and update.PROGRAM.exists():
+            attempt("the wake-up time", update.PROGRAM, "wake", "--remove")
         if scheduled.exists():
             if not update.PROGRAM.exists():
                 raise Problem("The background jobs cannot be removed, because the program is missing. Run the install script, then this again.")
@@ -94,7 +97,7 @@ def remove(keep_models: bool = False, delete_library: bool = False) -> None:
     try:
         update.ROOT.rmdir()
         print("\nRemoved savedddd and your library.")
-    except OSError:  # Windows keeps a folder that a terminal is open in, and there may be files of the user's own
+    except OSError:
         print(f"\nRemoved savedddd and your library. You can delete what is left of {update.ROOT}")
 
 

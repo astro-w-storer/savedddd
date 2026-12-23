@@ -1,6 +1,7 @@
 import json
 import re
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 from . import config
@@ -37,7 +38,6 @@ def _files(src: Path, wanted: re.Pattern):
 
 
 def _messages(data, sender: str):
-    """(link, creator, caption, time) for each post the sender shared."""
     if not isinstance(data, dict) or fix_text(data.get("title")) != sender:
         return
     for m in data.get("messages", []):
@@ -47,7 +47,6 @@ def _messages(data, sender: str):
 
 
 def uploaded_at(code: str) -> int:
-    """When a post went up. The time is the top bits of its short code."""
     number = 0
     for char in code[:11]:
         number = number * 64 + ID_CHARS.index(char)
@@ -60,13 +59,11 @@ def _labels(values: list) -> dict:
 
 
 def _link(values) -> str | None:
-    """The post's link, whatever its label is called. Instagram translates the labels."""
     texts = (t.strip() for v in values if isinstance(v, dict) for t in (v.get("href"), v.get("value")) if isinstance(t, str))
-    return next((t for t in texts if LINK_RE.search(t) and " " not in t and "\n" not in t), None)  # a caption can mention a link
+    return next((t for t in texts if LINK_RE.search(t) and " " not in t and "\n" not in t), None)
 
 
 def _flat(values) -> list[dict]:
-    """Every labelled value, however deeply it is grouped."""
     return [x for v in values or [] if isinstance(v, dict) for x in (_flat(v["dict"]) if isinstance(v.get("dict"), list) else [v])]
 
 
@@ -75,16 +72,11 @@ def _first(values, key: str):
 
 
 def _saved_posts(data):
-    """(collection, link, creator, caption, time) for each saved post. The collection is None in the list of all posts.
-
-    Instagram has two layouts. The older lists a collection's name, then its posts. The newer nests posts in the collection.
-    """
     entries = data if isinstance(data, list) else next((v for v in data.values() if isinstance(v, list)), [])
     group = None
     for e in (e for e in entries if isinstance(e, dict)):
         if "label_values" in e:
             values = e["label_values"]
-            # A collection only has its own dates. The latest is never before a post was saved, so the real date wins later.
             when = max([e.get("timestamp") or 0, *(v.get("timestamp_value") or 0 for v in _flat(values))]) or None
             lists = [[x.get("dict") or [] for x in v["dict"] if isinstance(x, dict)] for v in values if isinstance(v.get("dict"), list)]
             nested = next((posts for posts in lists if any(map(_link, posts))), None)
@@ -95,7 +87,7 @@ def _saved_posts(data):
             for post in posts:
                 fields = _labels(post)
                 owner = fields["Owner"] if isinstance(fields.get("Owner"), list) else []
-                yield group, _link(post), _labels(_flat(owner)).get("Username"), fields.get("Caption"), when
+                yield group, _link(post), _labels(_flat(owner)).get("Username"), fields.get("Caption"), when, group is None
         else:
             values = list((e.get("string_map_data") or {}).values()) + list(e.get("string_list_data") or [])
             link = _link(values)
@@ -103,7 +95,12 @@ def _saved_posts(data):
                 group = fix_text(_first(values, "value")) or group
                 continue
             name = next((v.get("value") for v in values if v.get("href") == link), None)
-            yield group, link, e.get("title") or (name if name != link else None), None, _first(values, "timestamp")
+            yield group, link, e.get("title") or (name if name != link else None), None, _first(values, "timestamp"), True
+
+
+def save_dates(src: Path) -> dict[str, int]:
+    return {m[2]: when for data in _files(src, SAVED_RE) for group, link, _, _, when, _ in _saved_posts(data)
+            if not group and when and (m := LINK_RE.search(link or ""))}
 
 
 def _saved(data, collection: str):
@@ -115,15 +112,12 @@ def _saved(data, collection: str):
 READERS = {"messages": (THREAD_RE, _messages), "saved": (SAVED_RE, _saved)}
 
 
-def parse(src: Path):
+def parse(src: Path, dates: dict[str, int] | None = None):
     source = config.required_source()
     wanted, read = READERS[source["type"]]
-    files, saved = list(_files(src, wanted)), {}
-    if source["type"] == "saved":  # the list of all posts knows when each one was saved
-        saved = {m[2]: when for data in files for group, link, _, _, when in _saved_posts(data)
-                 if not group and (m := LINK_RE.search(link or ""))}
-    for data in files:
-        for link, owner, caption, when in read(data, source["name"]):
+    saved = {**(dates or {}), **save_dates(src)} if source["type"] == "saved" else {}
+    for data in _files(src, wanted):
+        for link, owner, caption, when, *exact in read(data, source["name"]):
             match = LINK_RE.search(link or "")
             if not match:
                 continue
@@ -136,18 +130,20 @@ def parse(src: Path):
                 "owner": fix_text(owner),
                 "caption": fix_text(caption) or None,
                 "sent_at": saved.get(code) or when or uploaded_at(code),
+                "saved_at": saved.get(code) or (when if all(exact) else None),
             }
 
 
-def ingest(src: Path) -> tuple[int, int, int]:
+def ingest(src: Path, since: str = "", dates: dict[str, int] | None = None) -> tuple[int, int, int]:
+    start = datetime.fromisoformat(since).timestamp() if since else 0
     con = connect()
     before = con.execute("SELECT count(*) FROM reels").fetchone()[0]
     deleted = {r[0] for r in con.execute("SELECT shortcode FROM deleted")}
-    seen = 0
+    seen = set()
     with con:
-        for r in parse(src):
-            seen += 1
-            if r["shortcode"] in deleted:
+        for r in parse(src, dates):
+            seen.add(r["shortcode"])
+            if r["shortcode"] in deleted or (start and (r["saved_at"] or uploaded_at(r["shortcode"])) < start):
                 continue
             con.execute(
                 """INSERT INTO reels (shortcode, kind, url, owner, caption, sent_at)
@@ -159,11 +155,10 @@ def ingest(src: Path) -> tuple[int, int, int]:
                 r,
             )
     total = con.execute("SELECT count(*) FROM reels").fetchone()[0]
-    return seen, total - before, total
+    return len(seen), total - before, total
 
 
 def _outline(x):
-    """The shape of a file, with labels but nothing personal."""
     if isinstance(x, dict):
         return {k: v if k == "label" or (k == "title" and "dict" in x) else _outline(v) for k, v in x.items()}
     return [_outline(v) for v in x[:2]] if isinstance(x, list) else type(x).__name__
@@ -187,7 +182,6 @@ def _why_no_saved(src: Path, wanted: str) -> str:
 
 
 def why_empty(src: Path) -> str:
-    """What to do when an export has no posts from the chosen source."""
     source = config.source()
     if source["type"] == "saved":
         return _why_no_saved(src, source["name"])
